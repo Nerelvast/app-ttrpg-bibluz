@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Magazyn TTRPG-UZ</title>
 <meta name="theme-color" content="#0b4f5a">
-<meta name="app-version" content="1.1.0">
+<meta name="app-version" content="1.2.0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magazyn TTRPG-UZ">
@@ -434,7 +434,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <button class="btn" id="expLoansCsv">Eksportuj wypożyczenia do Excela (.csv)</button>
     <button class="btn" id="expPeopleCsv">Eksportuj osoby do Excela (.csv)</button>
     <textarea id="copybox" readonly></textarea>
-    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">Magazyn TTRPG-UZ · wersja 1.1.0</p>
+    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">Magazyn TTRPG-UZ · wersja 1.2.0</p>
     <p class="note" id="saveNote">Wszystko jest zapisane tylko na tym urządzeniu. Rób kopię zapasową co jakiś czas.</p>
   </div>
 </div>
@@ -456,7 +456,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
 <div class="sheet" id="syncSheet" role="dialog" aria-modal="true" aria-labelledby="syTitle">
   <form class="panel" id="syform" autocomplete="off">
     <h3><span id="syTitle">Synchronizacja</span><button type="button" class="x" data-close aria-label="Zamknij">×</button></h3>
-    <p class="note" style="margin:0 0 12px">Magazyn synchronizuje się między Twoimi urządzeniami przez prywatne repozytorium na GitHubie. Możesz użyć tego samego repozytorium i tokenu co w Bibliotece TTRPG — Magazyn zapisuje dane w osobnym pliku <b>magazyn-ttrpg-uz.json</b>, więc nic się nie pomiesza.</p>
+    <p class="note" style="margin:0 0 12px">Magazyn synchronizuje się między Twoimi urządzeniami przez prywatne repozytorium na GitHubie. Możesz użyć tego samego repozytorium i tokenu co w Bibliotece TTRPG — Magazyn zapisuje dane w osobnym folderze <b>magazyn</b> (plik magazyn-ttrpg-uz.json), więc nic się nie pomiesza.</p>
     <div class="grid">
       <div class="full"><label for="sy_repo">Repozytorium z danymi</label><input id="sy_repo" placeholder="np. jankowalski/biblioteka-dane" autocapitalize="off" spellcheck="false"></div>
       <div class="full"><label for="sy_token">Token dostępu</label><div class="isbnrow"><input id="sy_token" type="password" placeholder="github_pat_…" autocapitalize="off" spellcheck="false"><button type="button" class="btn" id="sy_show">Pokaż</button></div></div>
@@ -483,7 +483,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
 
 <script>
 {
-const APP='magazyn-ttrpg-uz',VER='1.1.0';
+const APP='magazyn-ttrpg-uz',VER='1.2.0';
 const TYPES=['Podręcznik główny','Podręcznik gracza','Podręcznik MG','Bestiariusz','Setting / świat','Dodatek','Przygoda / kampania','Zestaw startowy','Ekran MG','Karty / akcesoria','Inne'];
 const KIND={staff:'Współpracownik',student:'Student'};
 const $=s=>document.querySelector(s);
@@ -1347,7 +1347,8 @@ function track(k){
 }
 
 /* ---------- synchronizacja przez prywatne repozytorium GitHub (osobny plik) ---------- */
-const SYNC_PATH='magazyn-ttrpg-uz.json';
+const SYNC_PATH='magazyn/magazyn-ttrpg-uz.json'; /* od 1.2.0 w folderze „magazyn” */
+const OLD_PATH='magazyn-ttrpg-uz.json'; /* 1.0.0–1.1.0: plik w głównym katalogu — przenoszony automatycznie */
 let sync={repo:'',token:'',path:SYNC_PATH,commit:'',last:0,err:''};
 let syncing=false,syncAgain=false,syncT=0,syncErrShown=false,syncPending=false;
 const GH='https://api.github.com';
@@ -1366,14 +1367,14 @@ async function ghErr(r){
   if(r.status===404)return new Error('Nie znaleziono repozytorium. Sprawdź nazwę i czy token ma dostęp do tego repozytorium.');
   return new Error('GitHub zwrócił błąd '+r.status+(m?': '+m:''));
 }
-const fileUrl=()=>`/repos/${sync.repo}/contents/${encodeURIComponent(SYNC_PATH)}`;
-async function fetchRemote(){
-  const r=await gh('GET',fileUrl());
+const fileUrl=(path=SYNC_PATH)=>`/repos/${sync.repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+async function fetchRemote(path=SYNC_PATH){
+  const r=await gh('GET',fileUrl(path));
   if(r.status===404)return{sha:'',data:null};
   if(!r.ok)throw await ghErr(r);
   const j=await r.json();let text;
   if(j.content&&j.encoding==='base64')text=fromB64(j.content);
-  else{const r2=await gh('GET',fileUrl(),null,'application/vnd.github.raw+json');if(!r2.ok)throw await ghErr(r2);text=await r2.text()}
+  else{const r2=await gh('GET',fileUrl(path),null,'application/vnd.github.raw+json');if(!r2.ok)throw await ghErr(r2);text=await r2.text()}
   let data;try{data=JSON.parse(text)}catch(e){throw new Error('Plik z danymi na GitHubie jest uszkodzony.')}
   return{sha:j.sha,data};
 }
@@ -1400,7 +1401,10 @@ async function doSync(manual){
   try{
     for(let attempt=0;attempt<3;attempt++){
       const rem=await fetchRemote();
-      const R=rem.data?cleanRemote(rem.data):{books:[],moves:[],loans:[],people:[],invs:[],tomb:{}};
+      let R=rem.data?cleanRemote(rem.data):{books:[],moves:[],loans:[],people:[],invs:[],tomb:{}};
+      /* przeniesienie: stary plik w głównym katalogu (z wersji 1.0.0–1.1.0 albo z nieodświeżonego urządzenia) */
+      const old=await fetchRemote(OLD_PATH);
+      if(old.data){const O=cleanRemote(old.data),RR={tomb:{}};KINDS.forEach(k=>{const x=mergeKind(R[k]||[],O[k]||[],(R.tomb||{})[k]||{},(O.tomb||{})[k]||{});RR[k]=x.arr;RR.tomb[k]=x.tomb});R=RR}
       const m={};KINDS.forEach(k=>m[k]=mergeKind(getArr(k),R[k]||[],tomb[k],(R.tomb||{})[k]||{}));
       const merged={app:APP,v:1,updated:new Date().toISOString(),tomb:{}};KINDS.forEach(k=>{merged[k]=m[k].arr;merged.tomb[k]=m[k].tomb});
       const localNow={books,moves,loans,people,invs,tomb};
@@ -1408,13 +1412,16 @@ async function doSync(manual){
         KINDS.forEach(k=>{setArr(k,merged[k]);DB.setK(k,merged[k])});tomb=merged.tomb;DB.setK('tomb',tomb);
         initTrack();refresh();scheduleAutosave();setTimeout(migrateInvNos,0);
       }
-      if(rem.data&&canon(R)===canon(merged))break;
+      if(rem.data&&!old.data&&canon(R)===canon(merged))break;
       const body={message:`Magazyn: synchronizacja z urządzenia (${/Android|iPhone|Mobile/i.test(navigator.userAgent)?'telefon':'komputer'})`,content:toB64(JSON.stringify(merged))};
       if(rem.sha)body.sha=rem.sha;
       const r=await gh('PUT',fileUrl(),body);
       if(r.status===409||r.status===422){if(attempt<2)continue}
       if(!r.ok)throw await ghErr(r);
-      const j=await r.json();sync.commit=(j.commit&&j.commit.sha)||'';break;
+      const j=await r.json();sync.commit=(j.commit&&j.commit.sha)||'';
+      if(old.data){const d=await gh('DELETE',fileUrl(OLD_PATH),{message:'Magazyn: przeniesiono dane do folderu magazyn/',sha:old.sha});
+        if(d.ok){const dj=await d.json().catch(()=>({}));if(dj.commit&&dj.commit.sha)sync.commit='';}}
+      break;
     }
     if(!sync.commit)sync.commit=await latestCommit();
     sync.last=Date.now();sync.err='';syncErrShown=false;syncPending=false;DB.setK('sync',sync);updSync();updBk();
@@ -1436,7 +1443,7 @@ function updSync(state){
   stEl.classList.toggle('err',!!sync.err&&!state);
   stEl.textContent=state||(!on?'wyłączona':sync.err?'⚠ '+sync.err:sync.last?`włączona · ostatnio ${syncAgo()}`:'włączona');
   $('#syncOpen').textContent=on?'Ustawienia':'Ustaw';
-  if(!NATIVE)$('#saveNote').textContent=on?`Dane są zapisane na tym urządzeniu i synchronizowane z Twoim prywatnym repozytorium ${sync.repo} (plik ${SYNC_PATH}).`:'Wszystko jest zapisane tylko na tym urządzeniu. Rób kopię zapasową co jakiś czas albo włącz synchronizację.';
+  if(!NATIVE)$('#saveNote').textContent=on?`Dane są zapisane na tym urządzeniu i synchronizowane z Twoim prywatnym repozytorium ${sync.repo} — folder „magazyn”, plik magazyn-ttrpg-uz.json.`:'Wszystko jest zapisane tylko na tym urządzeniu. Rób kopię zapasową co jakiś czas albo włącz synchronizację.';
   $('#syOff').hidden=!on;$('#syNow').hidden=!on;$('#syConnect').textContent=on?'Zapisz i synchronizuj':'Połącz i synchronizuj';
   const msg=$('#syMsg');if($('#syncSheet').classList.contains('open')){msg.className='note'+(sync.err&&!state?' err':(!state&&sync.last?' ok':''));msg.textContent=state||(sync.err?sync.err:sync.last?`Zsynchronizowano ${syncAgo()}. Repozytorium: ${sync.repo}`:'')}
 }
