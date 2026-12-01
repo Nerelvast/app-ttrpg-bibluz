@@ -1,0 +1,13 @@
+{
+  "appId": "pl.magazynttrpguz.app",
+  "appName": "Magazyn TTRPG-UZ",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0b4f5a"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css"
+    }
+  }
+}
