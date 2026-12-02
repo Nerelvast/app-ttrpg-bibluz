@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Magazyn TTRPG-UZ</title>
 <meta name="theme-color" content="#0b4f5a">
-<meta name="app-version" content="1.2.0">
+<meta name="app-version" content="1.3.0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magazyn TTRPG-UZ">
@@ -257,10 +257,13 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
   <div class="filters">
     <select id="fSys" aria-label="System"></select>
     <select id="fLoc" aria-label="Lokalizacja"></select>
-    <select id="fSort" aria-label="Sortowanie">
+    <select id="fSort" aria-label="Grupuj / sortuj">
       <option value="sys">Wg systemu</option>
-      <option value="title">Wg tytułu</option>
+      <option value="pub">Wg wydawcy</option>
+      <option value="year">Wg roku wydania</option>
+      <option value="type">Wg typu</option>
       <option value="loc">Wg lokalizacji</option>
+      <option value="title">Wg tytułu (A–Z)</option>
       <option value="new">Ostatnio dodane</option>
     </select>
   </div>
@@ -434,7 +437,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <button class="btn" id="expLoansCsv">Eksportuj wypożyczenia do Excela (.csv)</button>
     <button class="btn" id="expPeopleCsv">Eksportuj osoby do Excela (.csv)</button>
     <textarea id="copybox" readonly></textarea>
-    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">Magazyn TTRPG-UZ · wersja 1.2.0</p>
+    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">Magazyn TTRPG-UZ · wersja 1.3.0</p>
     <p class="note" id="saveNote">Wszystko jest zapisane tylko na tym urządzeniu. Rób kopię zapasową co jakiś czas.</p>
   </div>
 </div>
@@ -483,8 +486,10 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
 
 <script>
 {
-const APP='magazyn-ttrpg-uz',VER='1.2.0';
-const TYPES=['Podręcznik główny','Podręcznik gracza','Podręcznik MG','Bestiariusz','Setting / świat','Dodatek','Przygoda / kampania','Zestaw startowy','Ekran MG','Karty / akcesoria','Inne'];
+const APP='magazyn-ttrpg-uz',VER='1.3.0';
+const TYPES=['Podręcznik główny','Podręcznik gracza','Setting / świat','Scenariusze','Zestaw startowy','Startery','Akcesoria','Inne'];
+/* 1.3.0: stare typy → nowe (zmieniane automatycznie przy starcie, imporcie i synchronizacji) */
+const TYPE_MAP={'Podręcznik MG':'Podręcznik główny','Bestiariusz':'Setting / świat','Dodatek':'Inne','Przygoda / kampania':'Scenariusze','Ekran MG':'Akcesoria','Karty / akcesoria':'Akcesoria'};
 const KIND={staff:'Współpracownik',student:'Student'};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -589,7 +594,15 @@ function opts(sel,arr,all){const cur=sel.value;sel.innerHTML=`<option value="">$
 function fillFilters(){opts($('#fSys'),uniq('system'),'Każdy system');opts($('#fLoc'),uniq('loc'),'Każde miejsce');fst.sys=$('#fSys').value;fst.loc=$('#fLoc').value}
 $('#fSys').onchange=e=>{fst.sys=e.target.value;renderStock()};
 $('#fLoc').onchange=e=>{fst.loc=e.target.value;renderStock()};
-$('#fSort').onchange=e=>{fst.sort=e.target.value;renderStock()};
+$('#fSort').onchange=e=>{fst.sort=e.target.value;DB.setK('sort',fst.sort);renderStock()};
+const tIdx=t=>{const i=TYPES.indexOf(t);return i<0?TYPES.length:i};
+const lastEmpty=(a,b,f)=>!a&&!b?0:!a?1:!b?-1:f(a,b);
+const GROUPS={
+  sys:{key:b=>b.system,empty:'Bez systemu'},
+  pub:{key:b=>(b.publisher||'').trim(),empty:'Bez wydawcy',cmp:(a,b)=>lastEmpty(a,b,(x,y)=>x.localeCompare(y,'pl'))},
+  year:{key:b=>(b.year||'').trim(),empty:'Bez roku',cmp:(a,b)=>lastEmpty(a,b,(x,y)=>(+y||0)-(+x||0)||y.localeCompare(x))},
+  type:{key:b=>(b.type||'').trim(),empty:'Bez typu',cmp:(a,b)=>lastEmpty(a,b,(x,y)=>tIdx(x)-tIdx(y)||x.localeCompare(y,'pl'))},
+  loc:{key:b=>(b.loc||'').trim(),empty:'Bez lokalizacji',cmp:(a,b)=>lastEmpty(a,b,(x,y)=>x.localeCompare(y,'pl'))}};
 function renderStock(){
   const m=stockMap(),q=st.stock.q.toLowerCase().trim(),t=st.stock.t,L=$('#list');
   let r=books.filter(b=>{const o=m.get(b.id);
@@ -597,21 +610,22 @@ function renderStock(){
     if(fst.sys&&b.system!==fst.sys)return false;if(fst.loc&&b.loc!==fst.loc)return false;
     return!q||[b.title,b.system,b.edition,b.publisher,b.isbn,b.invNo,b.loc].join(' ').toLowerCase().includes(q)});
   const tt=(a,b)=>a.title.localeCompare(b.title,'pl');
+  const G=GROUPS[fst.sort];
   if(fst.sort==='title')r.sort(tt);
   else if(fst.sort==='new')r.sort((a,b)=>b.added-a.added);
-  else if(fst.sort==='loc')r.sort((a,b)=>(a.loc||'~').localeCompare(b.loc||'~','pl')||tt(a,b));
-  else r.sort((a,b)=>a.system.localeCompare(b.system,'pl')||(a.edition||'').localeCompare(b.edition||'','pl')||TYPES.indexOf(a.type)-TYPES.indexOf(b.type)||tt(a,b));
+  else if(fst.sort==='sys')r.sort((a,b)=>a.system.localeCompare(b.system,'pl')||(a.edition||'').localeCompare(b.edition||'','pl')||tIdx(a.type)-tIdx(b.type)||tt(a,b));
+  else r.sort((a,b)=>G.cmp(G.key(a),G.key(b))||tt(a,b));
   $('#sum').textContent=books.length?`Pokazano ${r.length} z ${books.length}`:'';
   if(!books.length){L.innerHTML=`<div class="empty"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M14 30 50 12l36 18v42L50 90 14 72z"/><path d="M14 30l36 18 36-18M50 48v42"/></svg><b>Magazyn jest pusty</b>Dodaj pierwszy podręcznik przyciskiem „Dodaj” albo zeskanuj kod kreskowy.</div>`;return}
   if(!r.length){L.innerHTML=`<div class="empty"><b>Nic nie pasuje</b>Zmień wyszukiwanie lub filtry.</div>`;return}
   const card=b=>{const o=m.get(b.id),a=o.tot-o.lent;
-    const meta=[fst.sort==='sys'?'':b.system,b.edition,b.type,b.publisher,b.year].filter(Boolean).map(esc).join(' · ');
+    const meta=[fst.sort==='sys'?'':b.system,b.edition,fst.sort==='type'?'':b.type,fst.sort==='pub'?'':b.publisher,fst.sort==='year'?'':b.year].filter(Boolean).map(esc).join(' · ');
     const tags=`<span class="tag ${a>0?'ok':'zero'}">dostępne ${a} z ${o.tot}</span>`+
       (o.over?`<span class="tag over">${o.over} po terminie</span>`:'')+
       [b.loc?'📍 '+b.loc:'',b.invNo?'nr inw. '+b.invNo:'',b.lang&&b.lang!=='polski'?b.lang:'',b.format&&b.format!=='Papier'?b.format:''].filter(Boolean).map(x=>`<span class="tag">${esc(x)}</span>`).join('');
     return`<button class="book" data-id="${esc(b.id)}"><span class="spine" style="background:hsl(${hue(b.system)} 50% 36%)"></span><span class="binfo"><span class="bt">${esc(b.title)}</span><span class="bm" style="display:block">${meta}</span><span class="tags">${tags}</span></span></button>`};
-  if(fst.sort!=='sys'&&fst.sort!=='loc'){L.innerHTML=r.map(card).join('');return}
-  const g=new Map();r.forEach(b=>{const k=fst.sort==='sys'?b.system:(b.loc||'Bez lokalizacji');if(!g.has(k))g.set(k,[]);g.get(k).push(b)});
+  if(!G){L.innerHTML=r.map(card).join('');return}
+  const g=new Map();r.forEach(b=>{const k=G.key(b)||G.empty;if(!g.has(k))g.set(k,[]);g.get(k).push(b)});
   L.innerHTML=[...g].map(([s,a])=>`<section class="group"><h2>${esc(s)}<span>${a.length}</span></h2>${a.map(card).join('')}</section>`).join('');
 }
 $('#list').onclick=e=>{const c=e.target.closest('.book');if(c)editBook(bookById(c.dataset.id))};
@@ -871,6 +885,10 @@ function nextInvNo(year){
   return INV_PREFIX+year+'/'+String(mx+1).padStart(2,'0');
 }
 /* raporty z 1.0.0 nie miały numeru — nadajemy po kolei wg daty rozpoczęcia */
+function migrateTypes(){
+  let ch=false;books.forEach(b=>{if(TYPE_MAP[b.type]){b.type=TYPE_MAP[b.type];ch=true}});
+  if(ch)save('books');return ch;
+}
 function migrateInvNos(){
   let ch=false;[...invs].filter(i=>!i.no).sort((a,b)=>a.date.localeCompare(b.date)||a.added-b.added).forEach(i=>{i.no=nextInvNo(i.date.slice(0,4));ch=true});
   if(ch)save('invs');
@@ -1200,7 +1218,7 @@ function askRestore(d,question){
   let p;try{p=parseBackup(d)}catch(e){toast(e.message==='lib'?'To kopia z Biblioteki TTRPG (prywatnej), a nie z Magazynu. Wczytaj ją w Bibliotece.':'To nie jest poprawny plik kopii Magazynu');return}
   confirmBox(question(p),async()=>{
     if(NATIVE&&books.length){try{await writeDoc('kopie/przed-wczytaniem-'+today()+'.json',payload())}catch(e){}}
-    KINDS.forEach(k=>setArr(k,p[k]));save(...KINDS);migrateInvNos();close($('#menuSheet'));refresh();toast('Wczytano kopię')});
+    KINDS.forEach(k=>setArr(k,p[k]));save(...KINDS);migrateInvNos();migrateTypes();close($('#menuSheet'));refresh();toast('Wczytano kopię')});
 }
 $('#impJson').onclick=()=>$('#impFile').click();
 $('#impFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
@@ -1410,7 +1428,7 @@ async function doSync(manual){
       const localNow={books,moves,loans,people,invs,tomb};
       if(canon(localNow)!==canon(merged)){
         KINDS.forEach(k=>{setArr(k,merged[k]);DB.setK(k,merged[k])});tomb=merged.tomb;DB.setK('tomb',tomb);
-        initTrack();refresh();scheduleAutosave();setTimeout(migrateInvNos,0);
+        initTrack();refresh();scheduleAutosave();setTimeout(()=>{migrateInvNos();if(migrateTypes())refresh()},0);
       }
       if(rem.data&&!old.data&&canon(R)===canon(merged))break;
       const body={message:`Magazyn: synchronizacja z urządzenia (${/Android|iPhone|Mobile/i.test(navigator.userAgent)?'telefon':'komputer'})`,content:toB64(JSON.stringify(merged))};
@@ -1513,7 +1531,8 @@ document.querySelectorAll('.sheet').forEach(sh=>new MutationObserver(()=>{if(!sh
   bk=Object.assign({last:0,since:0,count:0,snooze:0},(await DB.getK('bk'))||{});bkReady=true;
   const t=(await DB.getK('tomb'))||{};KINDS.forEach(k=>tomb[k]=t[k]||{});
   sync=Object.assign(sync,(await DB.getK('sync'))||{});
-  initTrack();migrateInvNos();
+  initTrack();migrateInvNos();migrateTypes();
+  fst.sort=(await DB.getK('sort'))||'sys';if(!$('#fSort').querySelector(`option[value="${fst.sort}"]`))fst.sort='sys';$('#fSort').value=fst.sort;
   setView('stock');refresh();updBk();updSync();nativeStart();
   if(sync.repo&&sync.token)doSync(false);
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
