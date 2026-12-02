@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Magazyn TTRPG-UZ</title>
 <meta name="theme-color" content="#0b4f5a">
-<meta name="app-version" content="1.3.0">
+<meta name="app-version" content="1.3.1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magazyn TTRPG-UZ">
@@ -323,8 +323,10 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
           <button type="button" class="btn" id="isbnScan">Skanuj</button></div>
         <p class="note" id="isbnMsg"></p></div>
       <div class="full"><label for="loc">Lokalizacja</label><input id="loc" placeholder="np. magazyn, regał 2"></div>
+      <div class="full"><label for="cond">Stan podręcznika</label><select id="cond"><option value="">—</option><option>Nowy / folia</option><option>Bardzo dobry</option><option>Dobry</option><option>Używany</option><option>Uszkodzony</option><option>Zniszczony</option></select></div>
       <div><label for="inDate">Data wprowadzenia na stan</label><input id="inDate" type="date"></div>
       <div id="copiesWrap"><label for="copies">Liczba egzemplarzy *</label><input id="copies" type="number" min="1" max="999" inputmode="numeric" value="1"></div>
+      <div class="full"><label for="note">Notatka</label><textarea id="note" rows="3" placeholder="np. 1 egz. z naderwaną okładką"></textarea></div>
     </div>
     <p class="note" id="copiesNote" hidden>Liczbę egzemplarzy zmieniasz przyciskami „Przyjęcie” i „Odpis” powyżej, żeby każda zmiana została w historii.</p>
     <div class="btns">
@@ -437,7 +439,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <button class="btn" id="expLoansCsv">Eksportuj wypożyczenia do Excela (.csv)</button>
     <button class="btn" id="expPeopleCsv">Eksportuj osoby do Excela (.csv)</button>
     <textarea id="copybox" readonly></textarea>
-    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">Magazyn TTRPG-UZ · wersja 1.3.0</p>
+    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">Magazyn TTRPG-UZ · wersja 1.3.1</p>
     <p class="note" id="saveNote">Wszystko jest zapisane tylko na tym urządzeniu. Rób kopię zapasową co jakiś czas.</p>
   </div>
 </div>
@@ -486,7 +488,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
 
 <script>
 {
-const APP='magazyn-ttrpg-uz',VER='1.3.0';
+const APP='magazyn-ttrpg-uz',VER='1.3.1';
 const TYPES=['Podręcznik główny','Podręcznik gracza','Setting / świat','Scenariusze','Zestaw startowy','Startery','Akcesoria','Inne'];
 /* 1.3.0: stare typy → nowe (zmieniane automatycznie przy starcie, imporcie i synchronizacji) */
 const TYPE_MAP={'Podręcznik MG':'Podręcznik główny','Bestiariusz':'Setting / świat','Dodatek':'Inne','Przygoda / kampania':'Scenariusze','Ekran MG':'Akcesoria','Karty / akcesoria':'Akcesoria'};
@@ -608,7 +610,7 @@ function renderStock(){
   let r=books.filter(b=>{const o=m.get(b.id);
     if(t==='avail'&&o.tot-o.lent<=0)return false;if(t==='lent'&&!o.lent)return false;if(t==='over'&&!o.over)return false;
     if(fst.sys&&b.system!==fst.sys)return false;if(fst.loc&&b.loc!==fst.loc)return false;
-    return!q||[b.title,b.system,b.edition,b.publisher,b.isbn,b.invNo,b.loc].join(' ').toLowerCase().includes(q)});
+    return!q||[b.title,b.system,b.edition,b.publisher,b.isbn,b.invNo,b.loc,b.cond,b.note].join(' ').toLowerCase().includes(q)});
   const tt=(a,b)=>a.title.localeCompare(b.title,'pl');
   const G=GROUPS[fst.sort];
   if(fst.sort==='title')r.sort(tt);
@@ -622,6 +624,7 @@ function renderStock(){
     const meta=[fst.sort==='sys'?'':b.system,b.edition,fst.sort==='type'?'':b.type,fst.sort==='pub'?'':b.publisher,fst.sort==='year'?'':b.year].filter(Boolean).map(esc).join(' · ');
     const tags=`<span class="tag ${a>0?'ok':'zero'}">dostępne ${a} z ${o.tot}</span>`+
       (o.over?`<span class="tag over">${o.over} po terminie</span>`:'')+
+      (b.cond?`<span class="tag ${COND_ALERT[b.cond]||''}">${esc(b.cond)}</span>`:'')+
       [b.loc?'📍 '+b.loc:'',b.invNo?'nr inw. '+b.invNo:'',b.lang&&b.lang!=='polski'?b.lang:'',b.format&&b.format!=='Papier'?b.format:''].filter(Boolean).map(x=>`<span class="tag">${esc(x)}</span>`).join('');
     return`<button class="book" data-id="${esc(b.id)}"><span class="spine" style="background:hsl(${hue(b.system)} 50% 36%)"></span><span class="binfo"><span class="bt">${esc(b.title)}</span><span class="bm" style="display:block">${meta}</span><span class="tags">${tags}</span></span></button>`};
   if(!G){L.innerHTML=r.map(card).join('');return}
@@ -644,7 +647,8 @@ function hideUndo(){$('#undo').classList.remove('show');undoFn=null}
 $('#undoBtn').onclick=()=>{const f=undoFn;hideUndo();if(f){f();toast('Przywrócono')}};
 
 /* ---------- podręcznik: formularz ---------- */
-const BF=['title','system','edition','type','publisher','format','lang','year','isbn','invNo','loc','inDate'];
+const BF=['title','system','edition','type','publisher','format','lang','year','isbn','invNo','loc','inDate','cond','note'];
+const COND_ALERT={'Uszkodzony':'zero','Zniszczony':'over'};
 $('#type').innerHTML=TYPES.map(t=>`<option>${t}</option>`).join('');
 let editId=null;
 function editBook(b,preset){
@@ -1183,8 +1187,8 @@ const csvq=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 const csv=(H,rows)=>'﻿'+[H.map(csvq).join(';'),...rows.map(r=>r.map(csvq).join(';'))].join('\r\n');
 $('#expJson').onclick=doBackup;
 $('#expCsv').onclick=()=>{const m=stockMap();
-  deliver(`magazyn-stan-${stamp()}.csv`,csv(['Tytuł','System','Edycja','Typ','Wydawca','Format','Język','Rok','ISBN / kod kreskowy','Nr inwentarzowy','Lokalizacja','Data wprowadzenia','Egzemplarzy','Wypożyczone','Dostępne','Po terminie'],
-    [...books].sort((a,b)=>a.system.localeCompare(b.system,'pl')||a.title.localeCompare(b.title,'pl')).map(b=>{const o=m.get(b.id);return[b.title,b.system,b.edition,b.type,b.publisher,b.format,b.lang,b.year,b.isbn,b.invNo,b.loc,dpl(b.inDate),o.tot,o.lent,o.tot-o.lent,o.over]})),'text/csv')};
+  deliver(`magazyn-stan-${stamp()}.csv`,csv(['Tytuł','System','Edycja','Typ','Wydawca','Format','Język','Rok','ISBN / kod kreskowy','Nr inwentarzowy','Lokalizacja','Data wprowadzenia','Stan','Egzemplarzy','Wypożyczone','Dostępne','Po terminie','Notatka'],
+    [...books].sort((a,b)=>a.system.localeCompare(b.system,'pl')||a.title.localeCompare(b.title,'pl')).map(b=>{const o=m.get(b.id);return[b.title,b.system,b.edition,b.type,b.publisher,b.format,b.lang,b.year,b.isbn,b.invNo,b.loc,dpl(b.inDate),b.cond,o.tot,o.lent,o.tot-o.lent,o.over,b.note]})),'text/csv')};
 $('#expLoansCsv').onclick=()=>deliver(`wypozyczenia-${stamp()}.csv`,csv(['Tytuł','System','Nr inwentarzowy','Osoba','Rodzaj','E-mail','Telefon','Data wydania','Termin zwrotu','Data zwrotu','Status','Notatka'],
   [...loans].sort((a,b)=>a.date.localeCompare(b.date)).map(l=>{const b=bookById(l.bookId)||{},p=personById(l.personId)||{};return[b.title,b.system,b.invNo,personName(l),KIND[p.kind]||'',p.email,p.phone,dpl(l.date),dpl(l.due),dpl(l.ret),l.ret?'zwrócone':isOver(l)?'po terminie':'wypożyczone',l.note]})),'text/csv');
 $('#expPeopleCsv').onclick=()=>deliver(`osoby-${stamp()}.csv`,csv(['Imię i nazwisko','Rodzaj','E-mail','Telefon','Wypożyczone teraz','Po terminie','Wszystkich wypożyczeń'],
