@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Magazyn TTRPG-UZ</title>
 <meta name="theme-color" content="#0b4f5a">
-<meta name="app-version" content="1.3.2">
+<meta name="app-version" content="1.3.3">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magazyn TTRPG-UZ">
@@ -206,16 +206,22 @@ textarea{min-height:70px!important;resize:vertical}
   @page{size:A4;margin:14mm 12mm}
   body{background:#fff!important;color:#000!important;padding:0!important;font:10.5pt/1.35 system-ui,"Segoe UI",Roboto,sans-serif}
   body>*:not(#printArea){display:none!important}
-  #printArea{display:block!important;color:#000}
+  #printArea{display:block!important;color:#000;padding:0 1.5pt}
   #printArea h1{font:700 18pt/1.2 Georgia,serif;margin:0;text-align:center}
   #printArea .pno{text-align:center;font-weight:700;font-size:12pt;margin:4pt 0 0}
   #printArea .psub{text-align:center;margin:2pt 0 12pt;color:#333}
   #printArea h2{font:700 12pt/1.2 Georgia,serif;margin:14pt 0 5pt;break-after:avoid}
-  #printArea table{width:100%;border-collapse:collapse;font-size:9.5pt}
+  #printArea table{width:100%;border-collapse:collapse;font-size:8pt;line-height:1.25}
   #printArea th,#printArea td{border:1px solid #777;padding:3pt 5pt;text-align:left;vertical-align:top}
   #printArea thead th{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #printArea thead{display:table-header-group}
   #printArea tr{break-inside:avoid}
+  #printArea table.spis{table-layout:fixed;font-size:8pt;line-height:1.25}
+  #printArea table.spis th,#printArea table.spis td{padding:1.5pt 3pt;overflow-wrap:anywhere}
+  #printArea table.spis .n{text-align:center}
+  #printArea table.spis th{font-size:7.5pt;overflow-wrap:normal;hyphens:manual}
+  #printArea table.spis td.k{white-space:nowrap}
+  #printArea table.meta th,#printArea table.meta td{padding:1.5pt 4pt}
   #printArea table.meta th{width:55%;font-weight:600;background:none}
   #printArea .pset{font-style:italic;margin:4pt 0 0}
   #printArea .sign{display:flex;gap:40pt;margin-top:40pt;break-inside:avoid}
@@ -439,6 +445,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <div class="stats" id="stats"></div>
     <div class="syncbox"><div class="sb-t"><b>Synchronizacja</b><span id="syncState">wyłączona</span></div><button type="button" class="btn" id="syncOpen">Ustaw</button></div>
     <button class="btn" id="expJson">Zapisz kopię zapasową (.json)</button>
+    <button class="btn" id="preClean" hidden>Pobierz kopię sprzed czyszczenia (1.3.3)</button>
     <p class="note" id="lastBk" style="margin:-2px 2px 10px"></p>
     <button class="btn" id="impJson">Wczytaj kopię zapasową</button>
     <input type="file" id="impFile" accept=".json,application/json" hidden>
@@ -446,7 +453,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <button class="btn" id="expLoansCsv">Eksportuj wypożyczenia do Excela (.csv)</button>
     <button class="btn" id="expPeopleCsv">Eksportuj osoby do Excela (.csv)</button>
     <textarea id="copybox" readonly></textarea>
-    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">Magazyn TTRPG-UZ · wersja 1.3.2</p>
+    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">Magazyn TTRPG-UZ · wersja 1.3.3</p>
     <p class="note" id="saveNote">Wszystko jest zapisane tylko na tym urządzeniu. Rób kopię zapasową co jakiś czas.</p>
   </div>
 </div>
@@ -495,7 +502,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
 
 <script>
 {
-const APP='magazyn-ttrpg-uz',VER='1.3.2';
+const APP='magazyn-ttrpg-uz',VER='1.3.3';
 const TYPES=['Podręcznik główny','Podręcznik gracza','Setting / świat','Scenariusze','Zestaw startowy','Startery','Akcesoria','Inne'];
 /* 1.3.0: stare typy → nowe (zmieniane automatycznie przy starcie, imporcie i synchronizacji) */
 const TYPE_MAP={'Podręcznik MG':'Podręcznik główny','Bestiariusz':'Setting / świat','Dodatek':'Inne','Przygoda / kampania':'Scenariusze','Ekran MG':'Akcesoria','Karty / akcesoria':'Akcesoria'};
@@ -678,11 +685,13 @@ function renderBookInfo(){
   const o=stockOf(b.id),a=o.tot-o.lent;
   const act=loans.filter(l=>l.bookId===b.id&&!l.ret).sort((x,y)=>(x.due||'').localeCompare(y.due||''));
   const done=loans.filter(l=>l.bookId===b.id&&l.ret).sort((x,y)=>y.ret.localeCompare(x.ret));
-  const mv=moves.filter(x=>x.bookId===b.id).sort((x,y)=>y.date.localeCompare(x.date)||y.added-x.added);
+  const allMv=moves.filter(x=>x.bookId===b.id),inits=allMv.filter(x=>x.kind==='init').sort((x,y)=>x.date.localeCompare(y.date));
+  const mv=allMv.filter(x=>x.kind!=='init').sort((x,y)=>y.date.localeCompare(x.date)||y.added-x.added);
   box.innerHTML=`<div class="pstat" style="margin-top:0">
     <div class="stockline">Dostępne <b>${a} z ${o.tot}</b>${o.lent?` · wypożyczone ${o.lent}`:''}${o.over?` · <span class="red">${o.over} po terminie</span>`:''}</div>
     <div class="btns"><button type="button" class="btn pri" data-act="lend" ${a<1?'disabled':''}>Wypożycz</button><button type="button" class="btn" data-act="in">Przyjęcie</button><button type="button" class="btn" data-act="out" ${a<1?'disabled':''}>Odpis</button></div>
     ${act.length?`<h5>Wypożyczone teraz</h5><ul class="hist">${act.map(l=>`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl"><b>${esc(personName(l))}</b><small class="${isOver(l)?'red':''}">od ${dpl(l.date)} · do ${dpl(l.due)} · ${esc(dueTxt(l))}</small></span></button><button type="button" class="btn small" data-ret="${esc(l.id)}">Zwrot</button></li>`).join('')}</ul>`:''}
+    ${inits.map(x=>`<ul class="hist" style="margin-top:10px"><li><button type="button" class="hb" data-mv="${esc(x.id)}"><span class="hl">Wprowadzono na stan: <b>${x.qty} ${egz(x.qty)}</b><small>${dpl(x.date)}${x.note?' · '+esc(x.note):''}</small></span></button></li></ul>`).join('')}
     <h5>Ruchy magazynowe</h5>${mv.length?`<ul class="hist">${mv.map(x=>`<li><button type="button" class="hb" data-mv="${esc(x.id)}"><span class="hl"><span class="qty ${x.qty>0?'plus':'minus'}">${x.qty>0?'+':'−'}${Math.abs(x.qty)}</span> ${x.kind==='init'?'wprowadzenie na stan':x.kind==='in'?'przyjęcie':'odpis'}<small>${dpl(x.date)}${x.note?' · '+esc(x.note):''}</small></span></button></li>`).join('')}</ul>`:'<div class="bm">Brak ruchów.</div>'}
     ${done.length?`<h5>Historia wypożyczeń</h5><ul class="hist">${done.slice(0,30).map(l=>`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl">${esc(personName(l))}<small>${dpl(l.date)} – ${dpl(l.ret)}${l.ret>l.due?' · <span class="red">oddane po terminie</span>':''}</small></span></button></li>`).join('')}</ul>${done.length>30?`<p class="note">…i ${done.length-30} wcześniejszych.</p>`:''}`:''}
   </div>`;
@@ -902,6 +911,24 @@ function nextInvNo(year){
   return INV_PREFIX+year+'/'+String(mx+1).padStart(2,'0');
 }
 /* raporty z 1.0.0 nie miały numeru — nadajemy po kolei wg daty rozpoczęcia */
+/* 1.3.3: jednorazowe usunięcie danych testowych sprzed 02.12.2026 11:50 (wypożyczenia, przyjęcia i odpisy) */
+const CLEAN_CUTOFF=Date.UTC(2026,11,2,10,50);
+async function cleanupTest133(){
+  if(await DB.getK('clean133'))return;
+  const oldLoans=loans.filter(l=>(+l.added||0)<=CLEAN_CUTOFF),oldMoves=moves.filter(m=>m.kind!=='init'&&(+m.added||0)<=CLEAN_CUTOFF);
+  const doneInvs=invs.filter(i=>i.status==='done'&&i.report&&(+i.added||0)<=CLEAN_CUTOFF);
+  if(!oldLoans.length&&!oldMoves.length){DB.setK('clean133',Date.now());return}
+  DB.setK('preclean133',payload());                              /* kopia sprzed czyszczenia — do pobrania z menu */
+  if(NATIVE){try{await writeDoc('kopie/przed-czyszczeniem-1.3.3.json',payload())}catch(e){}}
+  const delMoves=new Set(oldMoves.map(m=>m.id));
+  loans=loans.filter(l=>!oldLoans.includes(l));moves=moves.filter(m=>!delMoves.has(m.id));
+  doneInvs.forEach(i=>{
+    i.report=Object.assign({},i.report,{lent:[],rows:i.report.rows.map(x=>{const tot=moves.filter(m=>m.bookId===x.id&&((+m.added||0)<=CLEAN_CUTOFF||m.date<=(i.done||'9999'))).reduce((s,m)=>s+(+m.qty||0),0);return Object.assign({},x,{tot,lent:0,exp:Math.max(0,tot)})})});
+    if(i.settled&&(i.settled.out||i.settled.in)){const still=moves.some(m=>(m.note||'').includes(i.no||'@@'));if(!still)i.settled={}}
+  });
+  save('loans','moves','invs');DB.setK('clean133',Date.now());
+  setTimeout(()=>{refresh();toast(`Usunięto dane testowe: ${oldLoans.length} wypoż., ${oldMoves.length} ruchów`)},300);
+}
 function migrateTypes(){
   let ch=false;books.forEach(b=>{if(TYPE_MAP[b.type]){b.type=TYPE_MAP[b.type];ch=true}});
   if(ch)save('books');return ch;
@@ -1067,9 +1094,11 @@ function protocolHtml(i){
   const r=[...i.report.rows].sort((a,b)=>a.title.localeCompare(b.title,'pl')),u=i.report.unknown||[],lent=i.report.lent,s=repSum(i),notes=i.notes||{},sett=i.settled||{};
   const miss=r.filter(x=>x.found<x.exp),extra=r.filter(x=>x.found>x.exp);
   const res=x=>x.found===x.exp?'zgodne':x.found<x.exp?'brak':'nadwyżka';
-  const tbl=(head,rows)=>`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
-  const nw=v=>`<span style="white-space:nowrap">${esc(v)}</span>`;
-  const td=(...c)=>'<tr>'+c.map(v=>`<td>${v}</td>`).join('')+'</tr>';
+  /* jedna tabela w stylu „spisu z natury”: [nagłówek, szerokość %, 'n' = liczba (wyśrodkowana) / 'k' = bez łamania] */
+  const grid=(cols,rows)=>`<table class="spis"><colgroup>${cols.map(c=>`<col style="width:${c[1]}%">`).join('')}</colgroup>
+    <thead><tr>${cols.map(c=>`<th class="${c[2]==='n'?'n':''}">${c[0]}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(row=>'<tr>'+row.map((v,k)=>`<td class="${cols[k][2]||''}">${v}</td>`).join('')+'</tr>').join('')}</tbody></table>`;
+  const LP=['Lp.',4,'n'];
   return`<h1>Protokół z inwentaryzacji</h1>
   <p class="pno">${esc(i.no||'')}</p>
   <p class="psub">Magazyn TTRPG-UZ — służbowy zbiór podręczników TTRPG</p>
@@ -1091,15 +1120,19 @@ function protocolHtml(i){
     <tr><th>Pozycje zgodne</th><td>${s.ok} z ${r.length}</td></tr>
   </tbody></table>
   <h2>2. Braki</h2>
-  ${miss.length?tbl(['Lp.','Tytuł','System','Nr inw.','Lokalizacja','Powinno być','Znaleziono','Brak','Wyjaśnienie'],miss.map((x,n)=>td(n+1,esc(x.title),esc(x.system),nw(x.invNo),esc(x.loc),x.exp,x.found,x.exp-x.found,esc(notes[x.id]||'')))):'<p>Brak braków.</p>'}
+  ${miss.length?grid([LP,['Tytuł',22],['System',11],['Nr inw.',12],['Lokalizacja',9.5],['Powinno być',7,'n'],['Znale&shy;ziono',7,'n'],['Brak',6,'n'],['Wyjaśnienie',21.5]],
+    miss.map((x,n)=>[n+1,esc(x.title),esc(x.system),esc(x.invNo),esc(x.loc),x.exp,x.found,x.exp-x.found,esc(notes[x.id]||'')])):'<p>Brak braków.</p>'}
   ${miss.length&&sett.out?`<p class="pset">Braki odpisano ze stanu dnia ${dpl(sett.out)}.</p>`:''}
   <h2>3. Nadwyżki</h2>
-  ${extra.length||u.length?tbl(['Lp.','Tytuł','System','Nr inw.','Lokalizacja','Powinno być','Znaleziono','Nadwyżka'],[...extra.map((x,n)=>td(n+1,esc(x.title),esc(x.system),nw(x.invNo),esc(x.loc),x.exp,x.found,x.found-x.exp)),...u.map((c,n)=>td(extra.length+n+1,'nieznany kod: '+esc(c),'','','','0','1','1'))]):'<p>Brak nadwyżek.</p>'}
+  ${extra.length||u.length?grid([LP,['Tytuł',30],['System',13],['Nr inw.',13],['Lokalizacja',11],['Powinno być',9.5,'n'],['Znale&shy;ziono',9.5,'n'],['Nadwyżka',10,'n']],
+    [...extra.map((x,n)=>[n+1,esc(x.title),esc(x.system),esc(x.invNo),esc(x.loc),x.exp,x.found,x.found-x.exp]),...u.map((c,n)=>[extra.length+n+1,'nieznany kod: '+esc(c),'','','',0,1,1])]):'<p>Brak nadwyżek.</p>'}
   ${extra.length&&sett.in?`<p class="pset">Nadwyżki przyjęto na stan dnia ${dpl(sett.in)}.</p>`:''}
   <h2>4. Egzemplarze wypożyczone w dniu inwentaryzacji</h2>
-  ${!lent?'<p>Brak danych (inwentaryzacja z wersji 1.0.0).</p>':lent.length?tbl(['Lp.','Tytuł','Nr inw.','Wypożyczający','Wydano','Termin zwrotu','Uwagi'],lent.map((l,n)=>td(n+1,esc(l.title),nw(l.invNo),esc(l.person)+(l.kind?` (${l.kind==='student'?'student':'współpracownik'})`:''),dpl(l.date),dpl(l.due),l.due<i.done?'po terminie':''))):'<p>Żaden egzemplarz nie był wypożyczony.</p>'}
+  ${!lent?'<p>Brak danych (inwentaryzacja z wersji 1.0.0).</p>':lent.length?grid([LP,['Tytuł',28],['Nr inw.',13],['Wypożyczający',23],['Wydano',10,'k'],['Termin zwrotu',11,'k'],['Uwagi',11]],
+    lent.map((l,n)=>[n+1,esc(l.title),esc(l.invNo),esc(l.person)+(l.kind?` (${l.kind==='student'?'student':'współpracownik'})`:''),dpl(l.date),dpl(l.due),l.due<i.done?'po terminie':''])):'<p>Żaden egzemplarz nie był wypożyczony.</p>'}
   <h2>5. Spis z natury — wszystkie pozycje</h2>
-  ${tbl(['Lp.','Tytuł','System','Nr inw.','Lokalizacja','Na stanie','Wypoż.','Powinno być','Znaleziono','Wynik'],r.map((x,n)=>td(n+1,esc(x.title),esc(x.system),nw(x.invNo),esc(x.loc),x.tot,x.lent,x.exp,x.found,res(x))))}
+  ${grid([LP,['Tytuł',24.5],['System',12],['Nr inw.',12.5],['Lokalizacja',9.5],['Na stanie',7,'n'],['Wy&shy;poż.',7,'n'],['Powinno być',7,'n'],['Znale&shy;ziono',7,'n'],['Wynik',9.5,'k']],
+    r.map((x,n)=>[n+1,esc(x.title),esc(x.system),esc(x.invNo),esc(x.loc),x.tot,x.lent,x.exp,x.found,res(x)]))}
   <div class="sign"><div><span></span>Przeprowadził(a)<br><small>${esc(i.who||'')||'&nbsp;'}</small></div><div><span></span>Zatwierdził(a) — przełożony<br><small>&nbsp;</small></div></div>
   <p class="pfoot">Protokół sporządzono w aplikacji Magazyn TTRPG-UZ ${VER} dnia ${dpl(today())}.</p>`;
 }
@@ -1133,7 +1166,7 @@ function renderStats(){
   const act=loans.filter(l=>!l.ret),over=act.filter(isOver).sort((a,b)=>a.due.localeCompare(b.due));
   const last=invs.filter(i=>i.status==='done').sort((a,b)=>(b.done||'').localeCompare(a.done||'')||b.added-a.added)[0];
   const y=String(new Date().getFullYear()),my=moves.filter(x=>x.date.startsWith(y));
-  const inY=my.filter(x=>x.qty>0).reduce((s,x)=>s+x.qty,0),outY=-my.filter(x=>x.qty<0).reduce((s,x)=>s+x.qty,0);
+  const initY=my.filter(x=>x.kind==='init').reduce((s,x)=>s+x.qty,0),inY=my.filter(x=>x.kind!=='init'&&x.qty>0).reduce((s,x)=>s+x.qty,0),outY=-my.filter(x=>x.qty<0).reduce((s,x)=>s+x.qty,0);
   const lY=loans.filter(l=>l.date.startsWith(y)).length;
   const bySys={};books.forEach(b=>bySys[b.system]=(bySys[b.system]||0)+m.get(b.id).tot);
   const byLoc={};books.forEach(b=>{const k=b.loc||'Bez lokalizacji';byLoc[k]=(byLoc[k]||0)+m.get(b.id).tot});
@@ -1155,7 +1188,7 @@ function renderStats(){
   <div class="card"><h4>Ostatnia inwentaryzacja</h4>${lastHtml}</div>
   <div class="card"><h4>Wypożyczenia</h4><div class="bm">Teraz: ${act.length} (współpracownicy ${kStaff} · studenci ${kStud}) · w ${y}: ${lY} · od początku: ${loans.length}</div>
     ${pop.length?`<h5 style="margin:12px 0 2px;font-size:14px">Najczęściej wypożyczane</h5>${hbars(pop,v=>v+'×')}`:''}</div>
-  <div class="card"><h4>Ruchy magazynowe w ${y}</h4><div class="bm">Przyjęto: <span class="qty plus">+${inY}</span> · odpisano: <span class="qty minus">−${outY}</span> ${egz(outY)}</div></div>
+  <div class="card"><h4>Ruchy magazynowe w ${y}</h4><div class="bm">Wprowadzono na stan: <span class="qty plus">+${initY}</span> · przyjęto: <span class="qty plus">+${inY}</span> · odpisano: <span class="qty minus">−${outY}</span> ${egz(outY)}</div></div>
   <div class="card"><h4>Egzemplarze według systemów</h4>${hbars(Object.entries(bySys).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([s,n])=>[s,n,`hsl(${hue(s)} 50% 36%)`]))}</div>
   <div class="card"><h4>Egzemplarze według lokalizacji</h4>${hbars(Object.entries(byLoc).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([s,n])=>[s,n,'var(--wine2)']))}</div>`;
 }
@@ -1180,6 +1213,8 @@ async function doBackup(){
   if(ok){bk={last:Date.now(),since:0,count:0,snooze:0};DB.setK('bk',bk);updBk()}
 }
 $('#bkNow').onclick=doBackup;
+$('#preClean').onclick=async()=>{const d=await DB.getK('preclean133');if(d)deliver('magazyn-przed-czyszczeniem-1.3.3.json',d,'application/json')};
+$('#menuBtn').addEventListener('click',async()=>{$('#preClean').hidden=!(await DB.getK('preclean133'))});
 $('#bkLater').onclick=()=>{bk.snooze=Date.now()+2*DAY;DB.setK('bk',bk);updBk();toast('Przypomnę za 2 dni')};
 
 /* ---------- menu: kopia, eksport ---------- */
@@ -1548,7 +1583,7 @@ document.querySelectorAll('.sheet').forEach(sh=>new MutationObserver(()=>{if(!sh
   bk=Object.assign({last:0,since:0,count:0,snooze:0},(await DB.getK('bk'))||{});bkReady=true;
   const t=(await DB.getK('tomb'))||{};KINDS.forEach(k=>tomb[k]=t[k]||{});
   sync=Object.assign(sync,(await DB.getK('sync'))||{});
-  initTrack();migrateInvNos();migrateTypes();
+  initTrack();migrateInvNos();migrateTypes();await cleanupTest133();
   fst.sort=(await DB.getK('sort'))||'sys';if(!$('#fSort').querySelector(`option[value="${fst.sort}"]`))fst.sort='sys';$('#fSort').value=fst.sort;
   setView('stock');refresh();updBk();updSync();nativeStart();
   if(sync.repo&&sync.token)doSync(false);
