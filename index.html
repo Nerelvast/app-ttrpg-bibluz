@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Magazyn TTRPG-UZ</title>
+<title>UZ-ZLiKP</title>
 <meta name="theme-color" content="#0b4f5a">
-<meta name="app-version" content="1.3.4">
+<meta name="app-version" content="2.0.0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Magazyn TTRPG-UZ">
+<meta name="apple-mobile-web-app-title" content="UZ-ZLiKP">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -30,7 +30,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-app
 button,input,select,textarea{font:inherit;color:inherit}
 header{background:var(--wine);color:#eef8f9;padding:calc(14px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left));position:sticky;top:0;z-index:5;box-shadow:0 2px 10px #0003}
 .top{display:flex;align-items:center;gap:10px;max-width:900px;margin:auto}
-h1{font:700 22px/1.1 Georgia,"Times New Roman",serif;margin:0;flex:1;letter-spacing:.2px}
+h1{font:700 22px/1.1 Georgia,"Times New Roman",serif;margin:0;letter-spacing:.2px}
+.ttl{flex:1;min-width:0}
+.zbbtn{display:inline-flex;align-items:center;gap:4px;margin-top:6px;min-height:34px;padding:0 10px 0 12px;border-radius:17px;border:1px solid #ffffff55;background:#ffffff1f;color:#fff;font-weight:650;font-size:14px;cursor:pointer;max-width:100%}
+.zbbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zbbtn svg{width:16px;height:16px;flex:none}
+.ttl small{display:block;font:13px/1.3 system-ui,sans-serif;opacity:.85;margin-top:5px}
+.zbopt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer}
+.zbopt.on{border-color:var(--wine2);box-shadow:inset 4px 0 0 var(--wine2)}
+.zbopt .av{width:42px;height:42px;font-size:15px}
+.tag.zb{background:var(--wine2);border-color:var(--wine2);color:#fff;font-weight:600}
 h1 small{display:block;font:13px/1.3 system-ui,sans-serif;opacity:.85;margin-top:3px}
 .icon{width:44px;height:44px;border:0;border-radius:12px;background:#ffffff1f;color:#fff;display:grid;place-items:center;cursor:pointer}
 .icon svg{width:22px;height:22px}
@@ -251,7 +260,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
 <body>
 <header>
   <div class="top">
-    <h1>Magazyn TTRPG-UZ<small id="hdr">Służbowy zbiór podręczników</small></h1>
+    <div class="ttl"><h1>UZ-ZLiKP</h1><button type="button" class="zbbtn" id="zbBtn" aria-label="Zmień zbiór"><span id="zbName">Podręczniki TTRPG</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><small id="hdr"></small></div>
     <button class="icon" id="scanTop" aria-label="Skanuj kod kreskowy">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>
     </button>
@@ -328,8 +337,9 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <div id="bkInfo"></div>
     <div class="grid" style="margin-top:14px">
       <div class="full"><label for="title">Tytuł *</label><input id="title" required></div>
-      <div><label for="system">System *</label><input id="system" required placeholder="np. D&D, Warhammer"></div>
-      <div><label for="edition">Edycja</label><input id="edition" placeholder="np. 5e, 4. ed."></div>
+      <div class="full" data-zb="ks"><label for="author">Autor</label><input id="author" placeholder="np. Andrzej Sapkowski"></div>
+      <div data-zb="ttrpg"><label for="system">System *</label><input id="system" required placeholder="np. D&D, Warhammer"></div>
+      <div data-zb="ttrpg"><label for="edition">Edycja</label><input id="edition" placeholder="np. 5e, 4. ed."></div>
       <div><label for="type">Typ</label><select id="type"></select></div>
       <div><label for="publisher">Wydawca</label><input id="publisher"></div>
       <div><label for="format">Format</label><select id="format"><option>Papier</option><option>PDF</option><option>Papier + PDF</option></select></div>
@@ -341,7 +351,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
           <button type="button" class="btn" id="isbnScan">Skanuj</button></div>
         <p class="note" id="isbnMsg"></p></div>
       <div class="full"><label for="loc">Lokalizacja</label><input id="loc" placeholder="np. magazyn, regał 2"></div>
-      <div class="full"><label for="cond">Stan podręcznika</label><select id="cond"><option value="">—</option><option>Nowy / folia</option><option>Bardzo dobry</option><option>Dobry</option><option>Używany</option><option>Uszkodzony</option><option>Zniszczony</option></select></div>
+      <div class="full"><label for="cond" id="condLbl">Stan podręcznika</label><select id="cond"><option value="">—</option><option>Nowy / folia</option><option>Bardzo dobry</option><option>Dobry</option><option>Używany</option><option>Uszkodzony</option><option>Zniszczony</option></select></div>
       <div><label for="inDate">Data wprowadzenia na stan</label><input id="inDate" type="date"></div>
       <div id="copiesWrap"><label for="copies">Liczba egzemplarzy *</label><input id="copies" type="number" min="1" max="999" inputmode="numeric" value="1"></div>
       <div class="full"><label for="note">Notatka</label><textarea id="note" rows="3" placeholder="np. 1 egz. z naderwaną okładką"></textarea></div>
@@ -385,7 +395,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
       <div><label for="ln_date">Data wydania *</label><input id="ln_date" type="date" required></div>
       <div><label for="ln_due">Termin zwrotu *</label><input id="ln_due" type="date" required></div>
       <div class="full"><div class="chips" id="lnChips"><button type="button" data-d="7">+7 dni</button><button type="button" data-d="14">+14 dni</button><button type="button" data-d="30">+30 dni</button><button type="button" data-d="90">+3 miesiące</button></div></div>
-      <div class="full" id="lnRetWrap"><label for="ln_ret">Data zwrotu</label><input id="ln_ret" type="date"><p class="note">Puste pole = podręcznik jest nadal wypożyczony.</p></div>
+      <div class="full" id="lnRetWrap"><label for="ln_ret">Data zwrotu</label><input id="ln_ret" type="date"><p class="note">Puste pole = pozycja jest nadal wypożyczony.</p></div>
       <div class="full"><label for="ln_note">Notatka</label><input id="ln_note" placeholder="np. na zajęcia, do pracy dyplomowej"></div>
     </div>
     <p class="note" id="lnInfo"></p>
@@ -464,7 +474,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <h3><span id="csvTitle">Import z pliku CSV</span><button type="button" class="x" data-close aria-label="Zamknij">×</button></h3>
     <div id="csvStep1">
       <label>Co importujesz?</label>
-      <div class="seg" id="csvKindSeg"><button type="button" data-k="books" class="on">Podręczniki</button><button type="button" data-k="people">Osoby</button></div>
+      <div class="seg" id="csvKindSeg"><button type="button" data-k="books" class="on">Pozycje bieżącego zbioru</button><button type="button" data-k="people">Osoby</button></div>
       <p class="note">Plik CSV z Excela, Arkuszy Google albo z eksportu tej aplikacji. Pierwszy wiersz musi zawierać nazwy kolumn (np. Tytuł, System, ISBN, Liczba egzemplarzy — albo Imię i nazwisko, E-mail). Przed importem zobaczysz podgląd i nic się nie zmieni, dopóki nie klikniesz „Importuj”.</p>
       <p class="note">W Excelu: Plik → Zapisz jako → „CSV UTF-8 (rozdzielany przecinkami)”.</p>
       <div class="btns"><button type="button" class="btn pri" id="csvPick">Wybierz plik CSV</button></div>
@@ -484,10 +494,19 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
   </div>
 </div>
 
+<!-- wybór zbioru -->
+<div class="sheet" id="zbSheet" role="dialog" aria-modal="true" aria-labelledby="zbTitle">
+  <div class="panel">
+    <h3><span id="zbTitle">Wybierz zbiór</span><button type="button" class="x" data-close aria-label="Zamknij">×</button></h3>
+    <div id="zbList"></div>
+    <p class="note">Każdy zbiór ma osobną listę pozycji, wypożyczenia, inwentaryzacje i statystyki. Osoby są wspólne.</p>
+  </div>
+</div>
+
 <!-- menu -->
 <div class="sheet" id="menuSheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <div class="panel menu">
-    <h3><span id="mTitle">Magazyn</span><button type="button" class="x" data-close aria-label="Zamknij">×</button></h3>
+    <h3><span id="mTitle">UZ-ZLiKP</span><button type="button" class="x" data-close aria-label="Zamknij">×</button></h3>
     <div class="stats" id="stats"></div>
     <div class="syncbox"><div class="sb-t"><b>Synchronizacja</b><span id="syncState">wyłączona</span></div><button type="button" class="btn" id="syncOpen">Ustaw</button></div>
     <button class="btn" id="expJson">Zapisz kopię zapasową (.json)</button>
@@ -495,13 +514,13 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <p class="note" id="lastBk" style="margin:-2px 2px 10px"></p>
     <button class="btn" id="impJson">Wczytaj kopię zapasową</button>
     <input type="file" id="impFile" accept=".json,application/json" hidden>
-    <button class="btn" id="impCsv">Importuj z pliku CSV (podręczniki lub osoby)</button>
+    <button class="btn" id="impCsv">Importuj z pliku CSV (pozycje lub osoby)</button>
     <button class="btn" id="undoCsv" hidden>Cofnij ostatni import CSV</button>
-    <button class="btn" id="expCsv">Eksportuj stan magazynu do Excela (.csv)</button>
-    <button class="btn" id="expLoansCsv">Eksportuj wypożyczenia do Excela (.csv)</button>
+    <button class="btn" id="expCsv">Eksportuj stan bieżącego zbioru do Excela (.csv)</button>
+    <button class="btn" id="expLoansCsv">Eksportuj wypożyczenia bieżącego zbioru (.csv)</button>
     <button class="btn" id="expPeopleCsv">Eksportuj osoby do Excela (.csv)</button>
     <textarea id="copybox" readonly></textarea>
-    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">Magazyn TTRPG-UZ · wersja 1.3.4</p>
+    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.0.0</p>
     <p class="note" id="saveNote">Wszystko jest zapisane tylko na tym urządzeniu. Rób kopię zapasową co jakiś czas.</p>
   </div>
 </div>
@@ -550,8 +569,13 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
 
 <script>
 {
-const APP='magazyn-ttrpg-uz',VER='1.3.4';
+const APP='magazyn-ttrpg-uz',VER='2.0.0';
 const TYPES=['Podręcznik główny','Podręcznik gracza','Setting / świat','Scenariusze','Zestaw startowy','Startery','Akcesoria','Inne'];
+/* 2.0.0: zbiory — osobne pozycje, ruchy, wypożyczenia i inwentaryzacje; osoby wspólne */
+const ZBIORY={
+  ttrpg:{name:'Podręczniki TTRPG',short:'TTRPG',prefix:'INW/UZ/ZLiKP-TTRPG/',types:TYPES,one:'podręcznik',New:'Nowy podręcznik',Edit:'Podręcznik',cond:'Stan podręcznika',prim:'system',primL:'System',primAll:'Każdy system',primSort:'Wg systemu',primEmpty:'Bez systemu',statBy:'Egzemplarze według systemów',file:'podreczniki'},
+  ks:{name:'Książki',short:'Książki',prefix:'INW/UZ/ZLiKP-KS/',types:['Powieść','Opracowanie / naukowa','Paragrafówka','Komiks','Inne'],one:'książka',New:'Nowa książka',Edit:'Książka',cond:'Stan książki',prim:'author',primL:'Autor',primAll:'Każdy autor',primSort:'Wg autora',primEmpty:'Bez autora',statBy:'Egzemplarze według autorów',file:'ksiazki'}};
+const ZB_ORDER=['ttrpg','ks'];
 /* 1.3.0: stare typy → nowe (zmieniane automatycznie przy starcie, imporcie i synchronizacji) */
 const TYPE_MAP={'Podręcznik MG':'Podręcznik główny','Bestiariusz':'Setting / świat','Dodatek':'Inne','Przygoda / kampania':'Scenariusze','Ekran MG':'Akcesoria','Karty / akcesoria':'Akcesoria'};
 const KIND={staff:'Współpracownik',student:'Student'};
@@ -560,10 +584,20 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const LS='mag-'; /* klucze localStorage — inne niż w Bibliotece (trpg-) */
 
-let books=[],moves=[],loans=[],people=[],invs=[];
+let books=[],moves=[],loans=[],people=[],invs=[];          /* books/moves/loans/invs = widok bieżącego zbioru */
+const ALL={books:[],moves:[],loans:[],invs:[]};            /* pełne dane ze wszystkich zbiorów */
+let ZB='ttrpg';
+const zbOf=r=>(r&&r.zb)||'ttrpg';
+const Z=()=>ZBIORY[ZB];
 const KINDS=['books','moves','loans','people','invs'];
-const getArr=k=>({books,moves,loans,people,invs})[k];
-function setArr(k,v){if(k==='books')books=v;else if(k==='moves')moves=v;else if(k==='loans')loans=v;else if(k==='people')people=v;else invs=v}
+const getArr=k=>k==='people'?people:ALL[k];
+function refreshViews(){books=ALL.books.filter(r=>zbOf(r)===ZB);moves=ALL.moves.filter(r=>zbOf(r)===ZB);loans=ALL.loans.filter(r=>zbOf(r)===ZB);invs=ALL.invs.filter(r=>zbOf(r)===ZB)}
+function setArr(k,v){if(k==='people')people=v;else{ALL[k]=v;refreshViews()}}
+const viewOf=k=>k==='books'?books:k==='moves'?moves:k==='loans'?loans:invs;
+function syncView(k){ /* scala widok bieżącego zbioru z pełnymi danymi; nowe rekordy dostają znacznik zbioru */
+  const v=viewOf(k);if(ZB!=='ttrpg')v.forEach(r=>{if(!r.zb)r.zb=ZB});
+  ALL[k]=ALL[k].filter(r=>zbOf(r)!==ZB).concat(v);
+}
 
 /* ---------- zapis: IndexedDB (osobna baza), awaryjnie localStorage ---------- */
 const DB={db:null,
@@ -573,7 +607,7 @@ const DB={db:null,
   setK(k,v){if(this.db){try{this.db.transaction('kv','readwrite').objectStore('kv').put(v,k);return}catch(e){}}
     try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){toast('Nie udało się zapisać — zrób kopię zapasową!')}}
 };
-function save(...ks){let ch=false;ks.forEach(k=>{if(track(k))ch=true;DB.setK(k,getArr(k))});scheduleAutosave();markDirty();if(ch)scheduleSync()}
+function save(...ks){ks.forEach(k=>{if(k!=='people')syncView(k)});let ch=false;ks.forEach(k=>{if(track(k))ch=true;DB.setK(k,getArr(k))});scheduleAutosave();markDirty();if(ch)scheduleSync()}
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
 function hue(s){let h=0;for(const c of String(s).toLowerCase())h=(h*31+c.charCodeAt(0))%360;return h}
@@ -594,7 +628,8 @@ const zmian=n=>pl3(n,'zmiana','zmiany','zmian');
 const pozycji=n=>pl3(n,'pozycja','pozycje','pozycji');
 
 /* ---------- stan magazynu (wyliczany) ---------- */
-const bookById=id=>books.find(b=>b.id===id);
+const bookById=id=>books.find(b=>b.id===id)||ALL.books.find(b=>b.id===id);
+const primKey=b=>(ZBIORY[zbOf(b)].prim==='author'?b.author:b.system)||'';
 const personById=id=>people.find(p=>p.id===id);
 const isOver=l=>!l.ret&&isDate(l.due)&&l.due<today();
 function stockMap(){
@@ -619,7 +654,7 @@ const TABS={
   stock:[['all','Wszystko'],['avail','Dostępne'],['lent','Wypożyczone'],['over','Po terminie']],
   loans:[['active','Aktywne'],['over','Po terminie'],['ret','Zwrócone'],['all','Wszystkie']],
   people:[['all','Wszyscy'],['staff','Współpracownicy'],['student','Studenci'],['has','Z wypożyczeniami']]};
-const PH={stock:'Szukaj: tytuł, system, nr inw., ISBN, lokalizacja…',loans:'Szukaj: tytuł, osoba…',people:'Szukaj: imię, nazwisko, e-mail…'};
+const PH={get stock(){return ZB==='ks'?'Szukaj: tytuł, autor, nr inw., ISBN, lokalizacja…':'Szukaj: tytuł, system, nr inw., ISBN, lokalizacja…'},loans:'Szukaj: tytuł, osoba…',people:'Szukaj: imię, nazwisko, e-mail…'};
 const st={stock:{t:'all',q:''},loans:{t:'active',q:''},people:{t:'all',q:''}};
 let fst={sys:'',loc:'',sort:'sys'};
 function drawTabs(){
@@ -648,21 +683,36 @@ function refresh(){
 }
 function updHeader(){
   const m=stockMap();let tot=0,lent=0,over=0;m.forEach(o=>{tot+=o.tot;lent+=o.lent;over+=o.over});
-  $('#hdr').textContent=books.length?`${books.length} ${tytulow(books.length)} · ${tot} ${egz(tot)} · wypożyczone ${lent}`:'Służbowy zbiór podręczników';
+  $('#zbName').textContent=Z().name;
+  $('#hdr').textContent=books.length?`${books.length} ${tytulow(books.length)} · ${tot} ${egz(tot)} · wypożyczone ${lent}`:'Zbiór jest pusty';
   const ov=loans.filter(isOver).length;$('#overDot').hidden=!ov;$('#overDot').textContent=ov;
 }
 
 /* ---------- magazyn: lista ---------- */
 const uniq=k=>[...new Set(books.map(b=>(b[k]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pl'));
 function opts(sel,arr,all){const cur=sel.value;sel.innerHTML=`<option value="">${all}</option>`+arr.map(v=>`<option>${esc(v)}</option>`).join('');sel.value=arr.includes(cur)?cur:''}
-function fillFilters(){opts($('#fSys'),uniq('system'),'Każdy system');opts($('#fLoc'),uniq('loc'),'Każde miejsce');fst.sys=$('#fSys').value;fst.loc=$('#fLoc').value}
+function zbStats(z){const bs=ALL.books.filter(b=>zbOf(b)===z),ids=new Set(bs.map(b=>b.id));let tot=0;ALL.moves.forEach(m=>{if(ids.has(m.bookId))tot+=(+m.qty||0)});
+  const act=ALL.loans.filter(l=>!l.ret&&ids.has(l.bookId));return{t:bs.length,tot,lent:act.length,over:act.filter(isOver).length}}
+$('#zbBtn').onclick=()=>{
+  $('#zbList').innerHTML=ZB_ORDER.map(z=>{const s=zbStats(z),Zz=ZBIORY[z];return`<button type="button" class="zbopt ${z===ZB?'on':''}" data-z="${z}"><span class="av" style="background:${z==='ks'?'#8a2a45':'#0b4f5a'}">${z==='ks'?'KS':'RPG'}</span><span class="binfo" style="padding:0"><span class="bt">${Zz.name}</span><span class="bm" style="display:block">${s.t} ${tytulow(s.t)} · ${s.tot} ${egz(s.tot)} · wypożyczone ${s.lent}${s.over?` · <span class="red">${s.over} po terminie</span>`:''}</span></span></button>`}).join('');
+  open('#zbSheet');
+};
+$('#zbList').onclick=e=>{const b=e.target.closest('[data-z]');if(!b)return;close($('#zbSheet'));switchZb(b.dataset.z)};
+function switchZb(z,quiet){
+  if(!ZBIORY[z])return;hideUndo();
+  ['books','moves','loans','invs'].forEach(syncView);
+  ZB=z;DB.setK('zb',z);refreshViews();fst.sys='';$('#fSys').value='';fst.loc='';$('#fLoc').value='';st.stock.q='';st.loans.q='';$('#invQ').value='';
+  $('#fSort').querySelector('[value=sys]').textContent=Z().primSort;
+  setView(view==='people'?'people':view);refresh();if(!quiet)toast('Zbiór: '+Z().name);
+}
+function fillFilters(){opts($('#fSys'),[...new Set(books.map(primKey).map(x=>x.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pl')),Z().primAll);opts($('#fLoc'),uniq('loc'),'Każde miejsce');fst.sys=$('#fSys').value;fst.loc=$('#fLoc').value}
 $('#fSys').onchange=e=>{fst.sys=e.target.value;renderStock()};
 $('#fLoc').onchange=e=>{fst.loc=e.target.value;renderStock()};
 $('#fSort').onchange=e=>{fst.sort=e.target.value;DB.setK('sort',fst.sort);renderStock()};
-const tIdx=t=>{const i=TYPES.indexOf(t);return i<0?TYPES.length:i};
+const tIdx=t=>{const T=Z().types,i=T.indexOf(t);return i<0?T.length:i};
 const lastEmpty=(a,b,f)=>!a&&!b?0:!a?1:!b?-1:f(a,b);
 const GROUPS={
-  sys:{key:b=>b.system,empty:'Bez systemu'},
+  sys:{key:b=>primKey(b),get empty(){return Z().primEmpty}},
   pub:{key:b=>(b.publisher||'').trim(),empty:'Bez wydawcy',cmp:(a,b)=>lastEmpty(a,b,(x,y)=>x.localeCompare(y,'pl'))},
   year:{key:b=>(b.year||'').trim(),empty:'Bez roku',cmp:(a,b)=>lastEmpty(a,b,(x,y)=>(+y||0)-(+x||0)||y.localeCompare(x))},
   type:{key:b=>(b.type||'').trim(),empty:'Bez typu',cmp:(a,b)=>lastEmpty(a,b,(x,y)=>tIdx(x)-tIdx(y)||x.localeCompare(y,'pl'))},
@@ -677,24 +727,24 @@ function renderStock(){
   const m=stockMap(),q=st.stock.q.toLowerCase().trim(),t=st.stock.t,L=$('#list');
   let r=books.filter(b=>{const o=m.get(b.id);
     if(t==='avail'&&o.tot-o.lent<=0)return false;if(t==='lent'&&!o.lent)return false;if(t==='over'&&!o.over)return false;
-    if(fst.sys&&b.system!==fst.sys)return false;if(fst.loc&&b.loc!==fst.loc)return false;
-    return!q||[b.title,b.system,b.edition,b.publisher,b.isbn,b.invNo,b.loc,b.cond,b.note,...(lentBy.get(b.id)||[]).map(personName)].join(' ').toLowerCase().includes(q)});
+    if(fst.sys&&primKey(b).trim()!==fst.sys)return false;if(fst.loc&&b.loc!==fst.loc)return false;
+    return!q||[b.title,b.author,b.system,b.edition,b.publisher,b.isbn,b.invNo,b.loc,b.cond,b.note,...(lentBy.get(b.id)||[]).map(personName)].join(' ').toLowerCase().includes(q)});
   const tt=(a,b)=>a.title.localeCompare(b.title,'pl');
   const G=GROUPS[fst.sort];
   if(fst.sort==='title')r.sort(tt);
   else if(fst.sort==='new')r.sort((a,b)=>b.added-a.added);
-  else if(fst.sort==='sys')r.sort((a,b)=>a.system.localeCompare(b.system,'pl')||(a.edition||'').localeCompare(b.edition||'','pl')||tIdx(a.type)-tIdx(b.type)||tt(a,b));
+  else if(fst.sort==='sys')r.sort((a,b)=>lastEmpty(primKey(a),primKey(b),(x,y)=>x.localeCompare(y,'pl'))||(a.edition||'').localeCompare(b.edition||'','pl')||tIdx(a.type)-tIdx(b.type)||tt(a,b));
   else r.sort((a,b)=>G.cmp(G.key(a),G.key(b))||tt(a,b));
   $('#sum').textContent=books.length?`Pokazano ${r.length} z ${books.length}`:'';
-  if(!books.length){L.innerHTML=`<div class="empty"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M14 30 50 12l36 18v42L50 90 14 72z"/><path d="M14 30l36 18 36-18M50 48v42"/></svg><b>Magazyn jest pusty</b>Dodaj pierwszy podręcznik przyciskiem „Dodaj” albo zeskanuj kod kreskowy.</div>`;return}
+  if(!books.length){L.innerHTML=`<div class="empty"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M14 30 50 12l36 18v42L50 90 14 72z"/><path d="M14 30l36 18 36-18M50 48v42"/></svg><b>Zbiór „${Z().name}” jest pusty</b>Dodaj pierwszą pozycję przyciskiem „Dodaj” albo zeskanuj kod kreskowy.</div>`;return}
   if(!r.length){L.innerHTML=`<div class="empty"><b>Nic nie pasuje</b>Zmień wyszukiwanie lub filtry.</div>`;return}
   const card=b=>{const o=m.get(b.id),a=o.tot-o.lent;
-    const meta=[fst.sort==='sys'?'':b.system,b.edition,fst.sort==='type'?'':b.type,fst.sort==='pub'?'':b.publisher,fst.sort==='year'?'':b.year].filter(Boolean).map(esc).join(' · ');
+    const meta=[fst.sort==='sys'?'':primKey(b),b.edition,fst.sort==='type'?'':b.type,fst.sort==='pub'?'':b.publisher,fst.sort==='year'?'':b.year].filter(Boolean).map(esc).join(' · ');
     const tags=`<span class="tag ${a>0?'ok':'zero'}">dostępne ${a} z ${o.tot}</span>`+
       (o.over?`<span class="tag over">${o.over} po terminie</span>`:'')+
       (b.cond?`<span class="tag ${COND_ALERT[b.cond]||''}">${esc(b.cond)}</span>`:'')+
       [b.loc?'📍 '+b.loc:'',b.invNo?'nr inw. '+b.invNo:'',b.lang&&b.lang!=='polski'?b.lang:'',b.format&&b.format!=='Papier'?b.format:''].filter(Boolean).map(x=>`<span class="tag">${esc(x)}</span>`).join('');
-    return`<button class="book" data-id="${esc(b.id)}"><span class="spine" style="background:hsl(${hue(b.system)} 50% 36%)"></span><span class="binfo"><span class="bt">${esc(b.title)}</span><span class="bm" style="display:block">${meta}</span><span class="tags">${tags}</span>${whoHtml(b.id)}</span></button>`};
+    return`<button class="book" data-id="${esc(b.id)}"><span class="spine" style="background:hsl(${hue(primKey(b)||b.title)} 50% 36%)"></span><span class="binfo"><span class="bt">${esc(b.title)}</span><span class="bm" style="display:block">${meta}</span><span class="tags">${tags}</span>${whoHtml(b.id)}</span></button>`};
   if(!G){L.innerHTML=r.map(card).join('');return}
   const g=new Map();r.forEach(b=>{const k=G.key(b)||G.empty;if(!g.has(k))g.set(k,[]);g.get(k).push(b)});
   L.innerHTML=[...g].map(([s,a])=>`<section class="group"><h2>${esc(s)}<span>${a.length}</span></h2>${a.map(card).join('')}</section>`).join('');
@@ -715,13 +765,18 @@ function hideUndo(){$('#undo').classList.remove('show');undoFn=null}
 $('#undoBtn').onclick=()=>{const f=undoFn;hideUndo();if(f){f();toast('Przywrócono')}};
 
 /* ---------- podręcznik: formularz ---------- */
-const BF=['title','system','edition','type','publisher','format','lang','year','isbn','invNo','loc','inDate','cond','note'];
+const BF=['title','author','system','edition','type','publisher','format','lang','year','isbn','invNo','loc','inDate','cond','note'];
 const COND_ALERT={'Uszkodzony':'zero','Zniszczony':'over'};
-$('#type').innerHTML=TYPES.map(t=>`<option>${t}</option>`).join('');
+function applyZbForm(){
+  document.querySelectorAll('#form [data-zb]').forEach(w=>w.hidden=w.dataset.zb!==ZB);
+  $('#system').required=ZB==='ttrpg';$('#condLbl').textContent=Z().cond;
+  $('#type').innerHTML=Z().types.map(t=>`<option>${t}</option>`).join('');
+}
+applyZbForm();
 let editId=null;
 function editBook(b,preset){
-  editId=b?b.id:null;$('#edTitle').textContent=b?'Podręcznik':'Nowy podręcznik';$('#delBtn').hidden=!b;
-  const d=b||Object.assign({type:'Podręcznik główny',format:'Papier',lang:'polski',system:fst.sys,loc:fst.loc,inDate:today()},preset||{});
+  editId=b?b.id:null;applyZbForm();$('#edTitle').textContent=b?Z().Edit:Z().New;$('#delBtn').hidden=!b;
+  const d=b||Object.assign({type:Z().types[0],format:'Papier',lang:'polski',[Z().prim]:fst.sys,loc:fst.loc,inDate:today()},preset||{});
   BF.forEach(k=>$('#'+k).value=d[k]??'');
   $('#copiesWrap').hidden=!!b;$('#copiesNote').hidden=!b;$('#copies').value=1;$('#isbnMsg').textContent='';
   renderBookInfo();open('#bookSheet');
@@ -755,7 +810,7 @@ $('#bkInfo').onclick=e=>{
 };
 $('#form').onsubmit=e=>{
   e.preventDefault();const d={};BF.forEach(k=>d[k]=$('#'+k).value.trim());
-  if(!d.title||!d.system){toast('Wpisz tytuł i system');return}
+  if(!d.title||(ZB==='ttrpg'&&!d.system)){toast(ZB==='ttrpg'?'Wpisz tytuł i system':'Wpisz tytuł');return}
   if(d.isbn)d.isbn=normIsbn(d.isbn)||d.isbn;
   if(d.invNo){const o=books.find(b=>b.id!==editId&&(b.invNo||'').toLowerCase()===d.invNo.toLowerCase());if(o){toast(`Ten numer inwentarzowy ma już „${o.title}”`);return}}
   if(editId){
@@ -765,7 +820,7 @@ $('#form').onsubmit=e=>{
   }else{
     const n=Math.floor(+$('#copies').value);if(!(n>=1&&n<=999)){toast('Podaj liczbę egzemplarzy (od 1)');return}
     if(!isDate(d.inDate))d.inDate=today();
-    const dup=books.find(b=>b.title.toLowerCase()===d.title.toLowerCase()&&b.system.toLowerCase()===d.system.toLowerCase());
+    const dup=books.find(b=>b.title.toLowerCase()===d.title.toLowerCase()&&primKey(b).toLowerCase()===(d[Z().prim]||'').toLowerCase());
     const id=nid();books.push({...d,id,added:Date.now()});
     moves.push({id:nid(),bookId:id,kind:'init',qty:n,date:d.inDate,note:'',added:Date.now()});
     save('books','moves');toast(dup?'Dodano — uwaga, taki tytuł już jest w magazynie!':`Dodano: ${n} ${egz(n)}`);
@@ -789,7 +844,7 @@ function openMove(m,bookId,kind){
   mvEdit=m?m.id:null;mvBook=bookId;const b=bookById(bookId);if(!b)return;
   const k=m?m.kind:kind;
   $('#mvTitle').textContent=m?(k==='init'?'Wprowadzenie na stan':'Ruch magazynowy'):k==='in'?'Przyjęcie':'Odpis';
-  $('#mvBook').textContent=b.title+' · '+b.system;
+  $('#mvBook').textContent=b.title+(primKey(b)?' · '+primKey(b):'');
   $('#mv_kind').innerHTML=k==='init'?'<option value="init">Wprowadzenie na stan (+)</option>':'<option value="in">Przyjęcie (+)</option><option value="out">Odpis (−)</option>';
   $('#mv_kind').value=k;$('#mv_kind').disabled=k==='init';
   $('#mv_qty').value=m?Math.abs(m.qty):1;$('#mv_date').value=m?m.date:today();$('#mv_note').value=m?m.note||'':'';
@@ -824,8 +879,8 @@ $('#mvDel').onclick=()=>{
 let lnEdit=null;
 function bookOptions(sel){
   const m=stockMap();
-  return`<option value="">— wybierz podręcznik —</option>`+[...books].sort((a,b)=>a.title.localeCompare(b.title,'pl')).map(b=>{const o=m.get(b.id),a=o.tot-o.lent+(b.id===sel?1:0);
-    return`<option value="${esc(b.id)}" ${a<1&&b.id!==sel?'disabled':''}>${esc(b.title)} — ${esc(b.system)}${b.invNo?' · nr '+esc(b.invNo):''} (dostępne ${Math.max(0,o.tot-o.lent)} z ${o.tot})</option>`}).join('');
+  return`<option value="">— wybierz pozycję —</option>`+[...books].sort((a,b)=>a.title.localeCompare(b.title,'pl')).map(b=>{const o=m.get(b.id),a=o.tot-o.lent+(b.id===sel?1:0);
+    return`<option value="${esc(b.id)}" ${a<1&&b.id!==sel?'disabled':''}>${esc(b.title)}${primKey(b)?' — '+esc(primKey(b)):''}${b.invNo?' · nr '+esc(b.invNo):''} (dostępne ${Math.max(0,o.tot-o.lent)} z ${o.tot})</option>`}).join('');
 }
 function personOptions(){
   return`<option value="">${people.length?'— wybierz osobę —':'Najpierw dodaj osobę →'}</option>`+[...people].sort((a,b)=>a.name.localeCompare(b.name,'pl')).map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${KIND[p.kind]==='Student'?'student':'współpr.'})</option>`).join('');
@@ -845,19 +900,19 @@ function openLoan(l,preset){
 }
 $('#lnChips').onclick=e=>{const b=e.target.closest('[data-d]');if(b)$('#ln_due').value=addDays($('#ln_date').value||today(),+b.dataset.d)};
 $('#lnNewPerson').onclick=()=>editPerson(null,true);
-$('#lnScan').onclick=()=>startScan(n=>{const b=findByIsbn(n);if(!b){toast('Nie ma w magazynie podręcznika z kodem '+n);return}
+$('#lnScan').onclick=()=>startScan(n=>{const b=findByIsbn(n);if(!b){toast('Nie ma w tym zbiorze pozycji z kodem '+n);return}
   const o=stockOf(b.id);if(o.tot-o.lent<1&&b.id!==$('#ln_book').value){toast(`„${b.title}” — wszystkie egzemplarze są wypożyczone`);return}
   $('#ln_book').value=b.id;toast('Wybrano: '+b.title)});
 $('#lnform').onsubmit=e=>{
   e.preventDefault();const msg=$('#lnMsg');
   const d={bookId:$('#ln_book').value,personId:$('#ln_person').value,date:$('#ln_date').value,due:$('#ln_due').value,note:$('#ln_note').value.trim(),ret:lnEdit?$('#ln_ret').value:''};
-  if(!d.bookId){msg.textContent='Wybierz podręcznik.';return}
+  if(!d.bookId){msg.textContent='Wybierz pozycję.';return}
   if(!d.personId){msg.textContent='Wybierz osobę albo dodaj nową.';return}
   if(!isDate(d.date)||!isDate(d.due)){msg.textContent='Podaj datę wydania i termin zwrotu.';return}
   if(d.due<d.date){msg.textContent='Termin zwrotu nie może być wcześniejszy niż data wydania.';return}
   if(d.ret&&d.ret<d.date){msg.textContent='Data zwrotu nie może być wcześniejsza niż data wydania.';return}
   if(!d.ret){const o=stockOf(d.bookId),cur=lnEdit&&loans.find(l=>l.id===lnEdit),mine=cur&&!cur.ret&&cur.bookId===d.bookId?1:0;
-    if(o.tot-o.lent+mine<1){msg.textContent='Wszystkie egzemplarze tego podręcznika są już wypożyczone.';return}}
+    if(o.tot-o.lent+mine<1){msg.textContent='Wszystkie egzemplarze tej pozycji są już wypożyczone.';return}}
   const p=personById(d.personId);if(p)d.personName=p.name;
   if(lnEdit){Object.assign(loans.find(l=>l.id===lnEdit),d);toast('Zapisano')}
   else{loans.push({...d,id:nid(),added:Date.now()});const b=bookById(d.bookId);toast(`Wypożyczono do ${dpl(d.due)}`)}
@@ -865,11 +920,11 @@ $('#lnform').onsubmit=e=>{
 };
 $('#lnRet').onclick=()=>{const id=lnEdit;close($('#lnSheet'));returnLoan(id)};
 $('#lnDel').onclick=()=>{const l=loans.find(x=>x.id===lnEdit);if(!l)return;
-  confirmBox('Usunąć to wypożyczenie z historii? Jeśli podręcznik wrócił, użyj raczej „Zwrot”.',()=>{
+  confirmBox('Usunąć to wypożyczenie z historii? Jeśli pozycja wróciła, użyj raczej „Zwrot”.',()=>{
     loans=loans.filter(x=>x.id!==l.id);save('loans');close($('#lnSheet'));refresh();
     showUndo('Usunięto wypożyczenie',()=>{loans.push(l);save('loans');refresh()})},'Usuń')};
 function returnLoan(id){
-  const l=loans.find(x=>x.id===id);if(!l||l.ret)return;
+  const l=ALL.loans.find(x=>x.id===id)||loans.find(x=>x.id===id);if(!l||l.ret)return;
   l.ret=today();save('loans');refresh();
   const b=bookById(l.bookId);
   showUndo(`Zwrot: ${b?b.title:''} (${personName(l)})`,()=>{l.ret='';save('loans');refresh()});
@@ -881,10 +936,10 @@ function loanExtraTags(l){const n=(l.ext||[]).length;return(n?`<span class="tag"
 function loanExtraTxt(l){const n=(l.ext||[]).length;return(n?` · przedłużono ${n}×`:'')+(l.rem?` · przypomniano ${dShort(l.rem)}`:'')}
 function loanHistTxt(l){const e=(l.ext||[]);return[...e.map(x=>`Przedłużono ${dpl(x.d)}: ${dpl(x.from)} → ${dpl(x.to)}`),l.rem?`Ostatnie przypomnienie: ${dpl(l.rem)}`:''].filter(Boolean).join('<br>')}
 async function remindLoan(id){
-  const l=loans.find(x=>x.id===id);if(!l)return;const p=personById(l.personId),b=bookById(l.bookId);
+  const l=ALL.loans.find(x=>x.id===id)||loans.find(x=>x.id===id);if(!l)return;const p=personById(l.personId),b=bookById(l.bookId);
   if(!p||!okEmail(p.email||'')){toast('Ta osoba nie ma poprawnego adresu e-mail');return}
-  const title=b?b.title:'podręcznik',inv=b&&b.invNo?` (nr inw. ${b.invNo})`:'',over=isOver(l),who=(await DB.getK('who'))||'';
-  const body=`Dzień dobry,\n\nprzypominam o zwrocie podręcznika „${title}”${inv}, wypożyczonego ${dpl(l.date)}. ${over?`Termin zwrotu minął ${dpl(l.due)}.\nProszę o zwrot w najbliższym możliwym terminie.`:`Termin zwrotu upływa ${dpl(l.due)}.`}\n\nPozdrawiam${who?',\n'+who:''}`;
+  const gen=b&&zbOf(b)==='ks'?'książki':'podręcznika',title=b?b.title:'pozycja',inv=b&&b.invNo?` (nr inw. ${b.invNo})`:'',over=isOver(l),who=(await DB.getK('who'))||'';
+  const body=`Dzień dobry,\n\nprzypominam o zwrocie ${gen} „${title}”${inv}, wypożyczonego ${dpl(l.date)}. ${over?`Termin zwrotu minął ${dpl(l.due)}.\nProszę o zwrot w najbliższym możliwym terminie.`:`Termin zwrotu upływa ${dpl(l.due)}.`}\n\nPozdrawiam${who?',\n'+who:''}`;
   const url=`mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent('Przypomnienie o zwrocie: '+title)}&body=${encodeURIComponent(body)}`;
   l.rem=today();save('loans');refresh();
   if($('#lnSheet').classList.contains('open')&&lnEdit===l.id)$('#lnInfo').innerHTML=loanHistTxt(l);
@@ -906,7 +961,7 @@ $('#exform').onsubmit=e=>{
 };
 function loanRow(l,showBook=true){
   const b=bookById(l.bookId),p=personById(l.personId),ov=isOver(l);
-  return`<div class="lrow ${ov?'over':''}"><button class="lmain" data-ln="${esc(l.id)}"><span class="bt" style="display:block">${showBook?esc(b?b.title:'(podręcznik usunięty)'):esc(personName(l))}</span>
+  return`<div class="lrow ${ov?'over':''}"><button class="lmain" data-ln="${esc(l.id)}"><span class="bt" style="display:block">${showBook?esc(b?b.title:'(pozycja usunięta)'):esc(personName(l))}</span>
     <span class="bm" style="display:block">${showBook?`${esc(personName(l))}${p?' · '+(p.kind==='student'?'student':'współpracownik'):''}`:''}${showBook?'<br>':''}wydano ${dpl(l.date)} · termin ${dpl(l.due)}</span>
     <span class="tags"><span class="tag ${l.ret?'':ov?'over':'lent'}">${esc(dueTxt(l))}</span>${b&&b.invNo?`<span class="tag">nr inw. ${esc(b.invNo)}</span>`:''}${loanExtraTags(l)}${l.note?`<span class="tag">${esc(l.note)}</span>`:''}</span></button>
     ${l.ret?'':`<span class="lact">${remBtn(l)}<button class="btn small" data-ret="${esc(l.id)}">Zwrot</button></span>`}</div>`;
@@ -914,11 +969,11 @@ function loanRow(l,showBook=true){
 function renderLoans(){
   const t=st.loans.t,q=st.loans.q.toLowerCase().trim(),L=$('#lList');
   let r=loans.filter(l=>t==='active'?!l.ret:t==='over'?isOver(l):t==='ret'?!!l.ret:true);
-  if(q)r=r.filter(l=>{const b=bookById(l.bookId),p=personById(l.personId);return[b&&b.title,b&&b.system,b&&b.invNo,personName(l),p&&p.email,l.note].join(' ').toLowerCase().includes(q)});
+  if(q)r=r.filter(l=>{const b=bookById(l.bookId),p=personById(l.personId);return[b&&b.title,b&&primKey(b),b&&b.invNo,personName(l),p&&p.email,l.note].join(' ').toLowerCase().includes(q)});
   r.sort((a,b)=>(!a.ret&&!b.ret)?(a.due||'').localeCompare(b.due||''):(!a.ret)?-1:(!b.ret)?1:b.ret.localeCompare(a.ret));
   const ov=loans.filter(isOver).length;
   $('#lSum').innerHTML=loans.length?`${r.length} ${pozycji(r.length)}${ov&&t!=='over'?` · <span class="red">${ov} po terminie</span>`:''}`:'';
-  if(!loans.length){L.innerHTML=`<div class="empty"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 34h56L60 22M84 66H28l12 12"/></svg><b>Brak wypożyczeń</b>Stuknij „Wypożycz”, żeby wydać podręcznik.</div>`;return}
+  if(!loans.length){L.innerHTML=`<div class="empty"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 34h56L60 22M84 66H28l12 12"/></svg><b>Brak wypożyczeń</b>Stuknij „Wypożycz”, żeby wydać pozycję z tego zbioru.</div>`;return}
   if(!r.length){L.innerHTML=`<div class="empty"><b>${t==='over'?'Nic nie jest po terminie 👍':'Nic nie pasuje'}</b>${t==='over'?'':'Zmień wyszukiwanie lub zakładkę.'}</div>`;return}
   L.innerHTML=r.map(l=>loanRow(l)).join('');
 }
@@ -929,7 +984,7 @@ const initials=n=>n.split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCas
 const okEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 function renderPeople(){
   const t=st.people.t,q=st.people.q.toLowerCase().trim(),L=$('#peList');
-  const info=p=>{const a=loans.filter(l=>l.personId===p.id&&!l.ret);return{a:a.length,o:a.filter(isOver).length,all:loans.filter(l=>l.personId===p.id).length}};
+  const info=p=>{const a=ALL.loans.filter(l=>l.personId===p.id&&!l.ret);return{a:a.length,o:a.filter(isOver).length,all:ALL.loans.filter(l=>l.personId===p.id).length}};
   let r=people.map(p=>({p,i:info(p)})).filter(({p,i})=>(t==='all'||(t==='has'?i.a>0:p.kind===t))&&(!q||[p.name,p.email,p.phone].join(' ').toLowerCase().includes(q)));
   r.sort((a,b)=>b.i.o-a.i.o||a.p.name.localeCompare(b.p.name,'pl'));
   $('#peSum').textContent=people.length?`${r.length} ${osob(r.length)}`:'';
@@ -948,21 +1003,22 @@ function editPerson(p,fromLoan){
 }
 function renderPersonInfo(){
   const box=$('#peInfo');if(!peEdit){box.innerHTML='';return}
-  const act=loans.filter(l=>l.personId===peEdit&&!l.ret).sort((a,b)=>(a.due||'').localeCompare(b.due||''));
-  const done=loans.filter(l=>l.personId===peEdit&&l.ret).sort((a,b)=>b.ret.localeCompare(a.ret));
+  const act=ALL.loans.filter(l=>l.personId===peEdit&&!l.ret).sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+  const done=ALL.loans.filter(l=>l.personId===peEdit&&l.ret).sort((a,b)=>b.ret.localeCompare(a.ret));
+  const zt=l=>zbOf(l)!==ZB||ZB!=='ttrpg'?`<span class="tag zb" style="margin-right:6px">${ZBIORY[zbOf(l)].short}</span>`:'';
   const ov=act.filter(isOver).length;
   box.innerHTML=`<div class="pstat">
     <div class="stockline">Ma teraz: <b>${act.length}</b>${ov?` · <span class="red">${ov} po terminie</span>`:''}</div>
     <div class="btns"><button type="button" class="btn pri" data-act="lend">Wypożycz tej osobie</button></div>
-    ${act.length?`<h5>Wypożyczone teraz</h5><ul class="hist">${act.map(l=>{const b=bookById(l.bookId);return`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl"><b>${esc(b?b.title:'(podręcznik usunięty)')}</b><small class="${isOver(l)?'red':''}">od ${dpl(l.date)} · do ${dpl(l.due)} · ${esc(dueTxt(l))}${loanExtraTxt(l)}</small></span></button>${remBtn(l)}<button type="button" class="btn small" data-ret="${esc(l.id)}">Zwrot</button></li>`}).join('')}</ul>`:''}
-    ${done.length?`<h5>Historia wypożyczeń (${done.length})</h5><ul class="hist">${done.slice(0,30).map(l=>{const b=bookById(l.bookId);return`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl">${esc(b?b.title:'(podręcznik usunięty)')}<small>${dpl(l.date)} – ${dpl(l.ret)}${l.ret>l.due?' · <span class="red">oddane po terminie</span>':''}</small></span></button></li>`}).join('')}</ul>`:''}
+    ${act.length?`<h5>Wypożyczone teraz</h5><ul class="hist">${act.map(l=>{const b=bookById(l.bookId);return`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl">${zt(l)}<b>${esc(b?b.title:'(pozycja usunięta)')}</b><small class="${isOver(l)?'red':''}">od ${dpl(l.date)} · do ${dpl(l.due)} · ${esc(dueTxt(l))}${loanExtraTxt(l)}</small></span></button>${remBtn(l)}<button type="button" class="btn small" data-ret="${esc(l.id)}">Zwrot</button></li>`}).join('')}</ul>`:''}
+    ${done.length?`<h5>Historia wypożyczeń (${done.length})</h5><ul class="hist">${done.slice(0,30).map(l=>{const b=bookById(l.bookId);return`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl">${zt(l)}${esc(b?b.title:'(pozycja usunięta)')}<small>${dpl(l.date)} – ${dpl(l.ret)}${l.ret>l.due?' · <span class="red">oddane po terminie</span>':''}</small></span></button></li>`}).join('')}</ul>`:''}
   </div>`;
 }
 $('#peInfo').onclick=e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.act==='lend')openLoan(null,{personId:peEdit});
   else if(t.dataset.ret)returnLoan(t.dataset.ret);
   else if(t.dataset.rem)remindLoan(t.dataset.rem);
-  else if(t.dataset.ln)openLoan(loans.find(l=>l.id===t.dataset.ln))};
+  else if(t.dataset.ln){const l=ALL.loans.find(x=>x.id===t.dataset.ln)||loans.find(x=>x.id===t.dataset.ln);if(!l)return;if(zbOf(l)!==ZB){close($('#peSheet'));switchZb(zbOf(l))}openLoan(l)}};
 $('#peform').onsubmit=e=>{
   e.preventDefault();const msg=$('#peMsg');
   const d={name:$('#pe_name').value.trim().replace(/\s+/g,' '),kind:$('#pe_kind').value,email:$('#pe_email').value.trim().toLowerCase(),phone:$('#pe_phone').value.trim()};
@@ -970,26 +1026,25 @@ $('#peform').onsubmit=e=>{
   if(!okEmail(d.email)){msg.textContent='Wpisz poprawny adres e-mail.';return}
   const dup=people.find(p=>p.id!==peEdit&&p.email===d.email);if(dup){msg.textContent=`Ten e-mail ma już: ${dup.name}.`;return}
   let id=peEdit;
-  if(peEdit){const p=personById(peEdit);Object.assign(p,d);loans.forEach(l=>{if(l.personId===p.id)l.personName=p.name});save('people','loans');toast('Zapisano')}
+  if(peEdit){const p=personById(peEdit);Object.assign(p,d);ALL.loans.forEach(l=>{if(l.personId===p.id)l.personName=p.name});save('people','loans');toast('Zapisano')}
   else{id=nid();people.push({...d,id,added:Date.now()});save('people');toast('Dodano osobę')}
   close($('#peSheet'));refresh();
   if(peFromLoan&&$('#lnSheet').classList.contains('open')){const v=$('#ln_person').value;$('#ln_person').innerHTML=personOptions();$('#ln_person').value=peEdit?v:id}
 };
 $('#peDel').onclick=()=>{
   const p=personById(peEdit);if(!p)return;
-  if(loans.some(l=>l.personId===p.id&&!l.ret)){$('#peMsg').textContent='Ta osoba ma wypożyczone podręczniki. Najpierw przyjmij zwroty.';return}
+  if(ALL.loans.some(l=>l.personId===p.id&&!l.ret)){$('#peMsg').textContent='Ta osoba ma wypożyczone pozycje (w którymś ze zbiorów). Najpierw przyjmij zwroty.';return}
   confirmBox(`Usunąć osobę ${p.name}? Historia jej wypożyczeń zostanie (z imieniem i nazwiskiem).`,()=>{
     people=people.filter(x=>x.id!==p.id);save('people');close($('#peSheet'));refresh();
     showUndo(`Usunięto: ${p.name}`,()=>{people.push(p);save('people');refresh()})},'Usuń');
 };
 
 /* ---------- inwentaryzacja ---------- */
-const INV_PREFIX='INW/UZ/ZLiKP-TTRPG/';
 const curInv=()=>invs.find(i=>i.status==='open');
 const invNoFile=no=>String(no||'inwentaryzacja').replace(/[\/\\:*?"<>|]+/g,'-');
-function nextInvNo(year){
-  let mx=0;invs.forEach(i=>{const m=String(i.no||'').match(/\/(\d{4})\/(\d+)$/);if(m&&m[1]===String(year))mx=Math.max(mx,+m[2])});
-  return INV_PREFIX+year+'/'+String(mx+1).padStart(2,'0');
+function nextInvNo(year,z=ZB){
+  const P=ZBIORY[z].prefix;let mx=0;ALL.invs.concat(invs).forEach(i=>{if(zbOf(i)!==z||!String(i.no||'').startsWith(P))return;const m=String(i.no||'').match(/\/(\d{4})\/(\d+)$/);if(m&&m[1]===String(year))mx=Math.max(mx,+m[2])});
+  return P+year+'/'+String(mx+1).padStart(2,'0');
 }
 /* raporty z 1.0.0 nie miały numeru — nadajemy po kolei wg daty rozpoczęcia */
 /* 1.3.3: jednorazowe usunięcie danych testowych sprzed 02.12.2026 11:50 (wypożyczenia, przyjęcia i odpisy) */
@@ -1011,16 +1066,16 @@ async function cleanupTest133(){
   setTimeout(()=>{refresh();toast(`Usunięto dane testowe: ${oldLoans.length} wypoż., ${oldMoves.length} ruchów`)},300);
 }
 function migrateTypes(){
-  let ch=false;books.forEach(b=>{if(TYPE_MAP[b.type]){b.type=TYPE_MAP[b.type];ch=true}});
-  if(ch)save('books');return ch;
+  let ch=false;ALL.books.forEach(b=>{if(zbOf(b)==='ttrpg'&&TYPE_MAP[b.type]){b.type=TYPE_MAP[b.type];ch=true}});
+  if(ch){refreshViews();save('books')}return ch;
 }
 function migrateInvNos(){
-  let ch=false;[...invs].filter(i=>!i.no).sort((a,b)=>a.date.localeCompare(b.date)||a.added-b.added).forEach(i=>{i.no=nextInvNo(i.date.slice(0,4));ch=true});
+  let ch=false;[...ALL.invs].filter(i=>!i.no).sort((a,b)=>a.date.localeCompare(b.date)||a.added-b.added).forEach(i=>{i.no=nextInvNo(i.date.slice(0,4),zbOf(i));ch=true});
   if(ch)save('invs');
 }
 function invRows(inv){
   const m=stockMap();
-  return books.map(b=>{const o=m.get(b.id);return{id:b.id,title:b.title,system:b.system,invNo:b.invNo||'',loc:b.loc||'',isbn:b.isbn||'',tot:o.tot,lent:o.lent,exp:Math.max(0,o.tot-o.lent),found:+(inv.found||{})[b.id]||0}});
+  return books.map(b=>{const o=m.get(b.id);return{id:b.id,title:b.title,system:primKey(b),invNo:b.invNo||'',loc:b.loc||'',isbn:b.isbn||'',tot:o.tot,lent:o.lent,exp:Math.max(0,o.tot-o.lent),found:+(inv.found||{})[b.id]||0}});
 }
 function renderInv(){
   const inv=curInv(),top=$('#invTop'),list=$('#invList'),hist=$('#invHist');
@@ -1031,7 +1086,7 @@ function renderInv(){
   if(!inv){
     list.innerHTML='';
     top.innerHTML=`<div class="card"><h4>Inwentaryzacja</h4><div class="bm">Sprawdzisz, czy wszystkie egzemplarze są na miejscu. Skanujesz kody kreskowe albo zaznaczasz liczbę znalezionych egzemplarzy ręcznie. Wypożyczone egzemplarze są odliczane automatycznie. Na koniec dostaniesz protokół: zgodne, braki i nadwyżki — do wydruku, PDF albo Excela.</div>
-      <div class="btns"><button class="btn pri" id="invStart" ${books.length?'':'disabled'}>Rozpocznij inwentaryzację</button></div>${books.length?'':'<p class="note">Najpierw dodaj podręczniki do magazynu.</p>'}</div>`;
+      <div class="btns"><button class="btn pri" id="invStart" ${books.length?'':'disabled'}>Rozpocznij inwentaryzację</button></div>${books.length?'':'<p class="note">Najpierw dodaj pozycje do tego zbioru.</p>'}</div>`;
     return;
   }
   const rows=invRows(inv),exp=rows.reduce((s,r)=>s+r.exp,0),fnd=rows.reduce((s,r)=>s+Math.min(r.found,r.exp),0);
@@ -1095,7 +1150,7 @@ function finishInv(){
   confirmBox(miss?`Zakończyć? ${miss} ${pozycji(miss)} ma mniej egzemplarzy niż powinno — trafią do protokołu jako braki.`:'Zakończyć inwentaryzację i sporządzić protokół?',()=>{
     /* lista wypożyczonych w chwili zakończenia — zapisana na stałe w protokole */
     const lent=loans.filter(l=>!l.ret).map(l=>{const b=bookById(l.bookId)||{},p=personById(l.personId);
-      return{bookId:l.bookId,title:b.title||'',system:b.system||'',invNo:b.invNo||'',person:personName(l),kind:p?p.kind:'',date:l.date,due:l.due}})
+      return{bookId:l.bookId,title:b.title||'',system:b.id?primKey(b):'',invNo:b.invNo||'',person:personName(l),kind:p?p.kind:'',date:l.date,due:l.due}})
       .sort((a,b)=>a.title.localeCompare(b.title,'pl')||a.due.localeCompare(b.due));
     inv.status='done';inv.done=today();inv.report={rows,unknown:[...(inv.unknown||[])],lent};inv.notes=inv.notes||{};inv.settled=inv.settled||{};
     save('invs');renderInv();showReport(inv.id);
@@ -1179,10 +1234,10 @@ function protocolHtml(i){
   const grid=(cols,rows)=>`<table class="spis"><colgroup>${cols.map(c=>`<col style="width:${c[1]}%">`).join('')}</colgroup>
     <thead><tr>${cols.map(c=>`<th class="${c[2]==='n'?'n':''}">${c[0]}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(row=>'<tr>'+row.map((v,k)=>`<td class="${cols[k][2]||''}">${v}</td>`).join('')+'</tr>').join('')}</tbody></table>`;
-  const LP=['Lp.',4,'n'];
+  const LP=['Lp.',4,'n'],PL=ZBIORY[zbOf(i)].primL;
   return`<h1>Protokół z inwentaryzacji</h1>
   <p class="pno">${esc(i.no||'')}</p>
-  <p class="psub">Magazyn TTRPG-UZ — służbowy zbiór podręczników TTRPG</p>
+  <p class="psub">UZ-ZLiKP — zbiór: ${esc(ZBIORY[zbOf(i)].name)}</p>
   <table class="meta"><tbody>
     <tr><th>Numer inwentaryzacji</th><td>${esc(i.no||'')}</td></tr>
     <tr><th>Data rozpoczęcia</th><td>${dpl(i.date)}</td></tr>
@@ -1201,21 +1256,21 @@ function protocolHtml(i){
     <tr><th>Pozycje zgodne</th><td>${s.ok} z ${r.length}</td></tr>
   </tbody></table>
   <h2>2. Braki</h2>
-  ${miss.length?grid([LP,['Tytuł',22],['System',11],['Nr inw.',12],['Lokalizacja',9.5],['Powinno być',7,'n'],['Znale&shy;ziono',7,'n'],['Brak',6,'n'],['Wyjaśnienie',21.5]],
+  ${miss.length?grid([LP,['Tytuł',22],[PL,11],['Nr inw.',12],['Lokalizacja',9.5],['Powinno być',7,'n'],['Znale&shy;ziono',7,'n'],['Brak',6,'n'],['Wyjaśnienie',21.5]],
     miss.map((x,n)=>[n+1,esc(x.title),esc(x.system),esc(x.invNo),esc(x.loc),x.exp,x.found,x.exp-x.found,esc(notes[x.id]||'')])):'<p>Brak braków.</p>'}
   ${miss.length&&sett.out?`<p class="pset">Braki odpisano ze stanu dnia ${dpl(sett.out)}.</p>`:''}
   <h2>3. Nadwyżki</h2>
-  ${extra.length||u.length?grid([LP,['Tytuł',30],['System',13],['Nr inw.',13],['Lokalizacja',11],['Powinno być',9.5,'n'],['Znale&shy;ziono',9.5,'n'],['Nadwyżka',10,'n']],
+  ${extra.length||u.length?grid([LP,['Tytuł',30],[PL,13],['Nr inw.',13],['Lokalizacja',11],['Powinno być',9.5,'n'],['Znale&shy;ziono',9.5,'n'],['Nadwyżka',10,'n']],
     [...extra.map((x,n)=>[n+1,esc(x.title),esc(x.system),esc(x.invNo),esc(x.loc),x.exp,x.found,x.found-x.exp]),...u.map((c,n)=>[extra.length+n+1,'nieznany kod: '+esc(c),'','','',0,1,1])]):'<p>Brak nadwyżek.</p>'}
   ${extra.length&&sett.in?`<p class="pset">Nadwyżki przyjęto na stan dnia ${dpl(sett.in)}.</p>`:''}
   <h2>4. Egzemplarze wypożyczone w dniu inwentaryzacji</h2>
   ${!lent?'<p>Brak danych (inwentaryzacja z wersji 1.0.0).</p>':lent.length?grid([LP,['Tytuł',28],['Nr inw.',13],['Wypożyczający',23],['Wydano',10,'k'],['Termin zwrotu',11,'k'],['Uwagi',11]],
     lent.map((l,n)=>[n+1,esc(l.title),esc(l.invNo),esc(l.person)+(l.kind?` (${l.kind==='student'?'student':'współpracownik'})`:''),dpl(l.date),dpl(l.due),l.due<i.done?'po terminie':''])):'<p>Żaden egzemplarz nie był wypożyczony.</p>'}
   <h2>5. Spis z natury — wszystkie pozycje</h2>
-  ${grid([LP,['Tytuł',24.5],['System',12],['Nr inw.',12.5],['Lokalizacja',9.5],['Na stanie',7,'n'],['Wy&shy;poż.',7,'n'],['Powinno być',7,'n'],['Znale&shy;ziono',7,'n'],['Wynik',9.5,'k']],
+  ${grid([LP,['Tytuł',24.5],[PL,12],['Nr inw.',12.5],['Lokalizacja',9.5],['Na stanie',7,'n'],['Wy&shy;poż.',7,'n'],['Powinno być',7,'n'],['Znale&shy;ziono',7,'n'],['Wynik',9.5,'k']],
     r.map((x,n)=>[n+1,esc(x.title),esc(x.system),esc(x.invNo),esc(x.loc),x.tot,x.lent,x.exp,x.found,res(x)]))}
   <div class="sign"><div><span></span>Przeprowadził(a)<br><small>${esc(i.who||'')||'&nbsp;'}</small></div><div><span></span>Zatwierdził(a) — przełożony<br><small>&nbsp;</small></div></div>
-  <p class="pfoot">Protokół sporządzono w aplikacji Magazyn TTRPG-UZ ${VER} dnia ${dpl(today())}.</p>`;
+  <p class="pfoot">Protokół sporządzono w aplikacji UZ-ZLiKP ${VER} dnia ${dpl(today())}.</p>`;
 }
 $('#repPrint').onclick=()=>{
   const i=repInv();if(!i)return;
@@ -1249,12 +1304,12 @@ function renderStats(){
   const y=String(new Date().getFullYear()),my=moves.filter(x=>x.date.startsWith(y));
   const initY=my.filter(x=>x.kind==='init').reduce((s,x)=>s+x.qty,0),inY=my.filter(x=>x.kind!=='init'&&x.qty>0).reduce((s,x)=>s+x.qty,0),outY=-my.filter(x=>x.qty<0).reduce((s,x)=>s+x.qty,0);
   const lY=loans.filter(l=>l.date.startsWith(y)).length;
-  const bySys={};books.forEach(b=>bySys[b.system]=(bySys[b.system]||0)+m.get(b.id).tot);
+  const bySys={};books.forEach(b=>{const k=primKey(b)||Z().primEmpty;bySys[k]=(bySys[k]||0)+m.get(b.id).tot});
   const byLoc={};books.forEach(b=>{const k=b.loc||'Bez lokalizacji';byLoc[k]=(byLoc[k]||0)+m.get(b.id).tot});
   const popular={};loans.forEach(l=>popular[l.bookId]=(popular[l.bookId]||0)+1);
   const pop=Object.entries(popular).map(([id,n])=>[bookById(id),n]).filter(x=>x[0]).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([b,n])=>[b.title,n,'var(--sea)']);
   const kStaff=act.filter(l=>{const p=personById(l.personId);return p&&p.kind==='staff'}).length,kStud=act.filter(l=>{const p=personById(l.personId);return p&&p.kind==='student'}).length;
-  if(!books.length){B.innerHTML=`<div class="card"><h4>Statystyki</h4><div class="bm">Statystyki pojawią się po dodaniu pierwszego podręcznika.</div></div>`;return}
+  if(!books.length){B.innerHTML=`<div class="card"><h4>Statystyki</h4><div class="bm">Statystyki pojawią się po dodaniu pierwszej pozycji do tego zbioru.</div></div>`;return}
   let lastHtml=`<div class="bm">Nie przeprowadzono jeszcze żadnej inwentaryzacji.</div>`;
   if(last){const s=repSum(last),miss=last.report.rows.filter(x=>x.found<x.exp);
     lastHtml=`<div class="bm"><b>${esc(last.no||'')}</b><br>${dpl(last.done)}${last.who?' · '+esc(last.who):''} · zgodne ${s.ok} · braki ${s.miss} · nadwyżki ${s.extra}</div>${miss.length?`<ul class="hist" style="margin-top:6px">${miss.slice(0,10).map(x=>`<li><span class="hl">${esc(x.title)}<small>${esc(x.system)}${x.invNo?' · nr inw. '+esc(x.invNo):''}</small></span><span class="qty minus">−${x.exp-x.found}</span></li>`).join('')}</ul>${miss.length>10?`<p class="note">…i ${miss.length-10} innych. Pełna lista w zakładce Inwentaryzacja.</p>`:''}`:'<p class="note">Bez braków. 👍</p>'}<div class="btns"><button class="btn small" data-rep="${esc(last.id)}">Pokaż protokół</button></div>`}
@@ -1270,7 +1325,7 @@ function renderStats(){
   <div class="card"><h4>Wypożyczenia</h4><div class="bm">Teraz: ${act.length} (współpracownicy ${kStaff} · studenci ${kStud}) · w ${y}: ${lY} · od początku: ${loans.length}</div>
     ${pop.length?`<h5 style="margin:12px 0 2px;font-size:14px">Najczęściej wypożyczane</h5>${hbars(pop,v=>v+'×')}`:''}</div>
   <div class="card"><h4>Ruchy magazynowe w ${y}</h4><div class="bm">Wprowadzono na stan: <span class="qty plus">+${initY}</span> · przyjęto: <span class="qty plus">+${inY}</span> · odpisano: <span class="qty minus">−${outY}</span> ${egz(outY)}</div></div>
-  <div class="card"><h4>Egzemplarze według systemów</h4>${hbars(Object.entries(bySys).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([s,n])=>[s,n,`hsl(${hue(s)} 50% 36%)`]))}</div>
+  <div class="card"><h4>${Z().statBy}</h4>${hbars(Object.entries(bySys).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([s,n])=>[s,n,`hsl(${hue(s)} 50% 36%)`]))}</div>
   <div class="card"><h4>Egzemplarze według lokalizacji</h4>${hbars(Object.entries(byLoc).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([s,n])=>[s,n,'var(--wine2)']))}</div>`;
 }
 $('#statsBody').onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.rep)showReport(t.dataset.rep);else if(t.dataset.ln)openLoan(loans.find(l=>l.id===t.dataset.ln))};
@@ -1288,7 +1343,7 @@ function updBk(){
   const n=bk.last?Math.floor((now-bk.last)/DAY):null;
   $('#lastBk').textContent=bk.last?`Ostatnia kopia: ${n===0?'dziś':n===1?'wczoraj':n+' dni temu'}${bk.count?` · od tego czasu ${bk.count} ${zmian(bk.count)}`:''}.`:'Nie zrobiono jeszcze żadnej kopii.';
 }
-function payload(){return JSON.stringify({app:APP,v:1,ver:VER,saved:new Date().toISOString(),books,moves,loans,people,invs})}
+function payload(){return JSON.stringify({app:APP,v:1,ver:VER,saved:new Date().toISOString(),books:ALL.books,moves:ALL.moves,loans:ALL.loans,people,invs:ALL.invs})}
 async function doBackup(){
   const ok=await deliver(`magazyn-ttrpg-uz-${stamp()}.json`,payload(),'application/json');
   if(ok){bk={last:Date.now(),since:0,count:0,snooze:0};DB.setK('bk',bk);updBk()}
@@ -1316,12 +1371,12 @@ const csvq=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 const csv=(H,rows)=>'﻿'+[H.map(csvq).join(';'),...rows.map(r=>r.map(csvq).join(';'))].join('\r\n');
 $('#expJson').onclick=doBackup;
 $('#expCsv').onclick=()=>{const m=stockMap();
-  deliver(`magazyn-stan-${stamp()}.csv`,csv(['Tytuł','System','Edycja','Typ','Wydawca','Format','Język','Rok','ISBN / kod kreskowy','Nr inwentarzowy','Lokalizacja','Data wprowadzenia','Stan','Egzemplarzy','Wypożyczone','Dostępne','Po terminie','Notatka'],
-    [...books].sort((a,b)=>a.system.localeCompare(b.system,'pl')||a.title.localeCompare(b.title,'pl')).map(b=>{const o=m.get(b.id);return[b.title,b.system,b.edition,b.type,b.publisher,b.format,b.lang,b.year,b.isbn,b.invNo,b.loc,dpl(b.inDate),b.cond,o.tot,o.lent,o.tot-o.lent,o.over,b.note]})),'text/csv')};
-$('#expLoansCsv').onclick=()=>deliver(`wypozyczenia-${stamp()}.csv`,csv(['Tytuł','System','Nr inwentarzowy','Osoba','Rodzaj','E-mail','Telefon','Data wydania','Termin zwrotu','Data zwrotu','Status','Notatka'],
-  [...loans].sort((a,b)=>a.date.localeCompare(b.date)).map(l=>{const b=bookById(l.bookId)||{},p=personById(l.personId)||{};return[b.title,b.system,b.invNo,personName(l),KIND[p.kind]||'',p.email,p.phone,dpl(l.date),dpl(l.due),dpl(l.ret),l.ret?'zwrócone':isOver(l)?'po terminie':'wypożyczone',l.note]})),'text/csv');
+  deliver(`stan-${Z().file}-${stamp()}.csv`,csv(['Tytuł',Z().primL,'Edycja','Typ','Wydawca','Format','Język','Rok','ISBN / kod kreskowy','Nr inwentarzowy','Lokalizacja','Data wprowadzenia','Stan','Egzemplarzy','Wypożyczone','Dostępne','Po terminie','Notatka'],
+    [...books].sort((a,b)=>primKey(a).localeCompare(primKey(b),'pl')||a.title.localeCompare(b.title,'pl')).map(b=>{const o=m.get(b.id);return[b.title,primKey(b),b.edition,b.type,b.publisher,b.format,b.lang,b.year,b.isbn,b.invNo,b.loc,dpl(b.inDate),b.cond,o.tot,o.lent,o.tot-o.lent,o.over,b.note]})),'text/csv')};
+$('#expLoansCsv').onclick=()=>deliver(`wypozyczenia-${Z().file}-${stamp()}.csv`,csv(['Tytuł',Z().primL,'Nr inwentarzowy','Osoba','Rodzaj','E-mail','Telefon','Data wydania','Termin zwrotu','Data zwrotu','Status','Notatka'],
+  [...loans].sort((a,b)=>a.date.localeCompare(b.date)).map(l=>{const b=bookById(l.bookId)||{},p=personById(l.personId)||{};return[b.title,primKey(b),b.invNo,personName(l),KIND[p.kind]||'',p.email,p.phone,dpl(l.date),dpl(l.due),dpl(l.ret),l.ret?'zwrócone':isOver(l)?'po terminie':'wypożyczone',l.note]})),'text/csv');
 $('#expPeopleCsv').onclick=()=>deliver(`osoby-${stamp()}.csv`,csv(['Imię i nazwisko','Rodzaj','E-mail','Telefon','Wypożyczone teraz','Po terminie','Wszystkich wypożyczeń'],
-  [...people].sort((a,b)=>a.name.localeCompare(b.name,'pl')).map(p=>{const a=loans.filter(l=>l.personId===p.id);return[p.name,KIND[p.kind],p.email,p.phone,a.filter(l=>!l.ret).length,a.filter(isOver).length,a.length]})),'text/csv');
+  [...people].sort((a,b)=>a.name.localeCompare(b.name,'pl')).map(p=>{const a=ALL.loans.filter(l=>l.personId===p.id);return[p.name,KIND[p.kind],p.email,p.phone,a.filter(l=>!l.ret).length,a.filter(isOver).length,a.length]})),'text/csv');
 
 /* ---------- wczytywanie kopii / czyszczenie danych ---------- */
 const S=v=>String(v??'');
@@ -1329,9 +1384,9 @@ function parseBackup(d){
   if(!d||typeof d!=='object')throw new Error('bad');
   if(d.app==='biblioteka-ttrpg'||(Array.isArray(d.plays)&&!Array.isArray(d.moves)))throw new Error('lib');
   if(!Array.isArray(d.books))throw new Error('bad');
-  const base=r=>({id:S(r.id)||nid(),added:+r.added||Date.now(),mod:+r.mod||0});
+  const base=r=>Object.assign({id:S(r.id)||nid(),added:+r.added||Date.now(),mod:+r.mod||0},ZBIORY[r.zb]&&r.zb!=='ttrpg'?{zb:r.zb}:{});
   const out={};
-  out.books=d.books.filter(b=>b&&b.title&&b.system).map(b=>{const o=base(b);BF.forEach(k=>o[k]=S(b[k]));return o});
+  out.books=d.books.filter(b=>b&&b.title&&(b.system||(b.zb&&b.zb!=='ttrpg'))).map(b=>{const o=base(b);BF.forEach(k=>o[k]=S(b[k]));return o});
   out.moves=(Array.isArray(d.moves)?d.moves:[]).filter(m=>m&&m.bookId&&isDate(m.date)&&Number.isFinite(+m.qty)&&+m.qty!==0).map(m=>Object.assign(base(m),{bookId:S(m.bookId),kind:['init','in','out'].includes(m.kind)?m.kind:(+m.qty>0?'in':'out'),qty:Math.trunc(+m.qty),date:m.date,note:S(m.note)}));
   out.loans=(Array.isArray(d.loans)?d.loans:[]).filter(l=>l&&l.bookId&&l.personId&&isDate(l.date)).map(l=>Object.assign(base(l),{bookId:S(l.bookId),personId:S(l.personId),personName:S(l.personName),date:l.date,due:isDate(l.due)?l.due:l.date,ret:isDate(l.ret)?l.ret:'',note:S(l.note)},isDate(l.rem)?{rem:l.rem}:{},Array.isArray(l.ext)&&l.ext.length?{ext:l.ext.filter(x=>x&&isDate(x.to)).map(x=>({d:S(x.d),from:S(x.from),to:x.to}))}:{}));
   out.people=(Array.isArray(d.people)?d.people:[]).filter(p=>p&&p.name).map(p=>Object.assign(base(p),{name:S(p.name).slice(0,120),kind:p.kind==='student'?'student':'staff',email:S(p.email),phone:S(p.phone)}));
@@ -1344,7 +1399,7 @@ function parseBackup(d){
       if(Array.isArray(r.lent))o.report.lent=r.lent.map(l=>({bookId:S(l.bookId),title:S(l.title),system:S(l.system),invNo:S(l.invNo),person:S(l.person),kind:S(l.kind),date:S(l.date),due:S(l.due)}))}
     return o});
   /* tylko jedna otwarta inwentaryzacja */
-  const opens=out.invs.filter(i=>i.status==='open').sort((a,b)=>b.added-a.added);opens.slice(1).forEach(i=>out.invs.splice(out.invs.indexOf(i),1));
+  Object.keys(ZBIORY).forEach(z=>{const opens=out.invs.filter(i=>i.status==='open'&&zbOf(i)===z).sort((a,b)=>b.added-a.added);opens.slice(1).forEach(i=>out.invs.splice(out.invs.indexOf(i),1))});
   return out;
 }
 function askRestore(d,question){
@@ -1359,12 +1414,14 @@ $('#impFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
     askRestore(d,p=>`Wczytać kopię: ${p.books.length} ${tytulow(p.books.length)}, ${p.loans.length} wypożyczeń, ${p.people.length} ${osob(p.people.length)}? Obecne dane zostaną zastąpione.`)};r.readAsText(f)};
 
 /* ---------- import z pliku CSV (1.3.4) ---------- */
+const CSV_BOOKS_TTRPG=[['title','Tytuł',1],['system','System',1],['edition','Edycja'],['type','Typ'],['publisher','Wydawca'],['format','Format'],['lang','Język'],['year','Rok wydania'],['isbn','ISBN / kod kreskowy'],['invNo','Numer inwentarzowy'],['loc','Lokalizacja'],['inDate','Data wprowadzenia'],['cond','Stan'],['note','Notatka'],['copies','Liczba egzemplarzy']];
 const CSV_FIELDS={
-  books:[['title','Tytuł',1],['system','System',1],['edition','Edycja'],['type','Typ'],['publisher','Wydawca'],['format','Format'],['lang','Język'],['year','Rok wydania'],
+  get books(){return ZB==='ttrpg'?CSV_BOOKS_TTRPG:CSV_BOOKS_TTRPG.filter(f=>f[0]!=='system'&&f[0]!=='edition').map(f=>f[0]==='title'?f:f).reduce((a,f)=>{a.push(f);if(f[0]==='title')a.push(['author','Autor']);return a},[])},
+  _b:[['title','Tytuł',1],['system','System',1],['edition','Edycja'],['type','Typ'],['publisher','Wydawca'],['format','Format'],['lang','Język'],['year','Rok wydania'],
     ['isbn','ISBN / kod kreskowy'],['invNo','Numer inwentarzowy'],['loc','Lokalizacja'],['inDate','Data wprowadzenia'],['cond','Stan podręcznika'],['note','Notatka'],['copies','Liczba egzemplarzy']],
   people:[['name','Imię i nazwisko',1],['first','Imię (osobna kolumna)'],['last','Nazwisko (osobna kolumna)'],['kind','Rodzaj'],['email','E-mail',1],['phone','Telefon']]};
 const CSV_SYN={
-  title:['tytul','title','nazwa','tytulpodrecznika','nazwapodrecznika'],system:['system','systemgry','gra'],edition:['edycja','wydanie','edition'],
+  title:['tytul','title','nazwa','tytulpodrecznika','nazwapodrecznika','tytulksiazki'],author:['autor','author','autorzy','autorka'],system:['system','systemgry','gra'],edition:['edycja','wydanie','edition'],
   type:['typ','rodzaj','type','kategoria'],publisher:['wydawca','wydawnictwo','publisher'],format:['format'],lang:['jezyk','language','lang'],
   year:['rok','rokwydania','year'],isbn:['isbn','isbnkodkreskowy','kodkreskowy','kod','ean','barcode'],invNo:['nrinwentarzowy','numerinwentarzowy','nrinw','inwentarz','sygnatura'],
   loc:['lokalizacja','miejsce','regal','polka','location'],inDate:['datawprowadzenia','datawprowadzenianastan','dataprzyjecia','data'],cond:['stan','stanpodrecznika','condition'],
@@ -1401,8 +1458,8 @@ const LANGS={polski:'polski',pl:'polski',pol:'polski',angielski:'angielski',en:'
 const CONDS=['Nowy / folia','Bardzo dobry','Dobry','Używany','Uszkodzony','Zniszczony'];
 function csvBook(get,opt){
   const d={};let warn=[];
-  d.title=get('title');d.system=get('system')||opt.sys;d.edition=get('edition');d.publisher=get('publisher');d.loc=get('loc');d.note=get('note');
-  const t=get('type'),tl=t.toLowerCase();d.type=!t?'Podręcznik główny':(TYPES.find(x=>x.toLowerCase()===tl)||TYPE_MAP[Object.keys(TYPE_MAP).find(k=>k.toLowerCase()===tl)]||'Inne');
+  d.title=get('title');d.author=ZB==='ks'?get('author'):'';d.system=ZB==='ttrpg'?(get('system')||opt.sys):'';d.edition=get('edition');d.publisher=get('publisher');d.loc=get('loc');d.note=get('note');
+  const t=get('type'),tl=t.toLowerCase();d.type=!t?Z().types[0]:(Z().types.find(x=>x.toLowerCase()===tl)||(ZB==='ttrpg'?TYPE_MAP[Object.keys(TYPE_MAP).find(k=>k.toLowerCase()===tl)]:'')||'Inne');
   const f=get('format').toLowerCase();d.format=!f?'Papier':f.includes('pdf')&&f.includes('pap')?'Papier + PDF':f.includes('pdf')?'PDF':'Papier';
   const l=normH(get('lang'));d.lang=!l?'polski':(LANGS[l]||'inny');
   d.year=(get('year').match(/\d{4}/)||[''])[0];
@@ -1432,7 +1489,7 @@ function csvAnalyze(){
     if(CSV.kind==='books'){
       const d=csvBook(get,opt);
       if(!d.title){out.push({idx,act:'err',msg:'brak tytułu',d});return}
-      if(!d.system){out.push({idx,act:'err',msg:'brak systemu',d});return}
+      if(ZB==='ttrpg'&&!d.system){out.push({idx,act:'err',msg:'brak systemu',d});return}
       const ki=d.isbn&&/^\d{8,13}$/.test(d.isbn)?d.isbn:'',kv=d.invNo.toLowerCase();
       let target=null,tnew=null;
       if(kv){target=books.find(b=>(b.invNo||'').toLowerCase()===kv);if(!target&&seenInv.has(kv))tnew=seenInv.get(kv)}
@@ -1452,9 +1509,9 @@ function csvAnalyze(){
 }
 function csvRender(){
   const F=CSV_FIELDS[CSV.kind],H=CSV.head;
-  $('#csvInfo').textContent=`Plik: ${CSV.file} · ${CSV.rows.length} ${pl3(CSV.rows.length,'wiersz','wiersze','wierszy')} · ${CSV.kind==='books'?'podręczniki':'osoby'}`;
+  $('#csvInfo').textContent=`Plik: ${CSV.file} · ${CSV.rows.length} ${pl3(CSV.rows.length,'wiersz','wiersze','wierszy')} · ${CSV.kind==='books'?'pozycje do zbioru „'+Z().name+'”':'osoby (wspólne dla wszystkich zbiorów)'}`;
   $('#csvMap').innerHTML=F.map(([k,lab,req])=>`<div><label for="csvm_${k}">${lab}${req?' *':''}</label><select id="csvm_${k}" data-f="${k}"><option value="">— brak —</option>${H.map((h,i)=>`<option value="${i}" ${CSV.map[k]===i?'selected':''}>${esc(h||'(kolumna '+(i+1)+')')}</option>`).join('')}</select></div>`).join('');
-  $('#csvOpts').innerHTML=CSV.kind==='books'?`<div class="grid" style="margin-top:12px">
+  $('#csvOpts').innerHTML=CSV.kind==='books'&&ZB!=='ttrpg'?`<div class="grid" style="margin-top:12px"><div class="full"><label for="csv_dup">Pozycje, które już są w zbiorze (ten sam ISBN lub nr inwentarzowy)</label><select id="csv_dup"><option value="skip">Pomiń</option><option value="fill">Uzupełnij puste pola</option><option value="add">Dodaj egzemplarze (przyjęcie)</option></select></div></div>`:CSV.kind==='books'?`<div class="grid" style="margin-top:12px">
       <div class="full"><label for="csv_dup">Podręczniki, które już są w magazynie (ten sam ISBN lub nr inwentarzowy)</label><select id="csv_dup"><option value="skip">Pomiń</option><option value="fill">Uzupełnij puste pola</option><option value="add">Dodaj egzemplarze (przyjęcie)</option></select></div>
       <div class="full"><label for="csv_sys">System dla wierszy bez systemu (nieobowiązkowe)</label><input id="csv_sys" placeholder="np. D&D 5e — puste = takie wiersze zostaną pominięte"></div></div>`
     :`<div class="grid" style="margin-top:12px"><div class="full"><label for="csv_kind">Rodzaj, gdy w pliku go nie ma</label><select id="csv_kind"><option value="student">Student</option><option value="staff">Współpracownik</option></select></div></div>`;
@@ -1464,7 +1521,7 @@ function csvRefresh(){
   const p=csvAnalyze(),cnt=a=>p.filter(x=>x.act===a),add=cnt('add'),err=cnt('err'),skip=cnt('skip'),fill=cnt('fill'),plus=cnt('plus');
   const parts=[];
   if(CSV.kind==='books'){const e=add.reduce((s,x)=>s+x.d.copies,0),pe=plus.reduce((s,x)=>s+x.d.copies,0);
-    parts.push(`<b>Dodam ${add.length}</b> ${pl3(add.length,'podręcznik','podręczniki','podręczników')} (${e} ${egz(e)})`);
+    parts.push(`<b>Dodam ${add.length}</b> ${pl3(add.length,'pozycję','pozycje','pozycji')} (${e} ${egz(e)})`);
     if(fill.length)parts.push(`uzupełnię ${fill.length} ${pl3(fill.length,'istniejący','istniejące','istniejących')}`);
     if(plus.length)parts.push(`przyjmę +${pe} ${egz(pe)} do ${plus.length} ${pl3(plus.length,'istniejącego','istniejących','istniejących')}`);
   }else parts.push(`<b>Dodam ${add.length}</b> ${osob(add.length)}`);
@@ -1509,15 +1566,16 @@ $('#csvGo').onclick=async()=>{
     save('people');
   }
   DB.setK('lastImport',undo);close($('#csvSheet'));refresh();
-  const msg=CSV.kind==='books'?`Zaimportowano: ${undo.books.length} ${pl3(undo.books.length,'podręcznik','podręczniki','podręczników')}${undo.filled.length?`, uzupełniono ${undo.filled.length}`:''}${undo.moves.length-undo.books.length>0?`, przyjęć ${undo.moves.length-undo.books.length}`:''}`:`Zaimportowano: ${undo.people.length} ${osob(undo.people.length)}`;
+  const msg=CSV.kind==='books'?`Zaimportowano: ${undo.books.length} ${pl3(undo.books.length,'pozycja','pozycje','pozycji')}${undo.filled.length?`, uzupełniono ${undo.filled.length}`:''}${undo.moves.length-undo.books.length>0?`, przyjęć ${undo.moves.length-undo.books.length}`:''}`:`Zaimportowano: ${undo.people.length} ${osob(undo.people.length)}`;
   showUndo(msg,()=>csvUndo(true));
 };
 async function csvUndo(quiet){
   const u=await DB.getK('lastImport');if(!u)return;
   const bs=new Set(u.books),ms=new Set(u.moves),ps=new Set(u.people);
-  const blocked=loans.some(l=>bs.has(l.bookId)||ps.has(l.personId));
+  const blocked=ALL.loans.concat(loans).some(l=>bs.has(l.bookId)||ps.has(l.personId));
   const go=()=>{
-    books=books.filter(b=>!bs.has(b.id));moves=moves.filter(m=>!ms.has(m.id));people=people.filter(p=>!ps.has(p.id));
+    ['books','moves','loans','invs'].forEach(syncView);
+    ALL.books=ALL.books.filter(b=>!bs.has(b.id));ALL.moves=ALL.moves.filter(m=>!ms.has(m.id));people=people.filter(p=>!ps.has(p.id));refreshViews();
     u.filled.forEach(f=>{const b=bookById(f.id);if(b)Object.assign(b,f.prev)});
     save('books','moves','people');DB.setK('lastImport',null);refresh();close($('#menuSheet'));toast('Cofnięto import');
   };
@@ -1638,16 +1696,18 @@ $('#snapFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if
   catch(x){$('#scanMsg').textContent='Nie udało się odczytać zdjęcia.'}};
 function checkDup(n){
   const msg=$('#isbnMsg'),dup=findByIsbn(n);
-  msg.textContent=dup&&dup.id!==editId?`Uwaga: ten kod ma już „${dup.title}”. Jeśli to kolejny egzemplarz, otwórz tamten podręcznik i użyj „Przyjęcie”.`:'';
+  msg.textContent=dup&&dup.id!==editId?`Uwaga: ten kod ma już „${dup.title}”. Jeśli to kolejny egzemplarz, otwórz tamtą pozycję i użyj „Przyjęcie”.`:'';
 }
 function onScanned(n){
   const dup=findByIsbn(n);
-  if(dup){editBook(dup);toast(`Jest w magazynie: ${dup.title}`);return}
+  if(dup){editBook(dup);toast(`Jest w zbiorze: ${dup.title}`);return}
+  const other=ALL.books.find(b=>zbOf(b)!==ZB&&normIsbn(b.isbn)===n);
+  if(other){confirmBox(`Ten kod ma „${other.title}” w zbiorze „${ZBIORY[zbOf(other)].name}”. Przełączyć na ten zbiór?`,()=>{switchZb(zbOf(other));editBook(bookById(other.id))},'Przełącz');return}
   editBook(null,{isbn:n});$('#isbnMsg').textContent='Nowa pozycja — nie ma jej w magazynie. Uzupełnij dane.';
 }
 $('#scanTop').onclick=()=>{
   if(view==='inv'&&curInv()){startScan(invScanned,true);return}
-  if(view==='loans'){startScan(n=>{const b=findByIsbn(n);if(!b){toast('Nie ma w magazynie podręcznika z kodem '+n);return}
+  if(view==='loans'){startScan(n=>{const b=findByIsbn(n);if(!b){toast('Nie ma w tym zbiorze pozycji z kodem '+n);return}
     const act=loans.filter(l=>l.bookId===b.id&&!l.ret),o=stockOf(b.id);
     if(o.tot-o.lent>0)openLoan(null,{bookId:b.id});else if(act.length===1)openLoan(act[0]);else editBook(b)});return}
   if(view!=='stock')setView('stock');startScan(onScanned);
@@ -1727,7 +1787,7 @@ async function doSync(manual){
       if(old.data){const O=cleanRemote(old.data),RR={tomb:{}};KINDS.forEach(k=>{const x=mergeKind(R[k]||[],O[k]||[],(R.tomb||{})[k]||{},(O.tomb||{})[k]||{});RR[k]=x.arr;RR.tomb[k]=x.tomb});R=RR}
       const m={};KINDS.forEach(k=>m[k]=mergeKind(getArr(k),R[k]||[],tomb[k],(R.tomb||{})[k]||{}));
       const merged={app:APP,v:1,updated:new Date().toISOString(),tomb:{}};KINDS.forEach(k=>{merged[k]=m[k].arr;merged.tomb[k]=m[k].tomb});
-      const localNow={books,moves,loans,people,invs,tomb};
+      const localNow={books:ALL.books,moves:ALL.moves,loans:ALL.loans,people,invs:ALL.invs,tomb};
       if(canon(localNow)!==canon(merged)){
         KINDS.forEach(k=>{setArr(k,merged[k]);DB.setK(k,merged[k])});tomb=merged.tomb;DB.setK('tomb',tomb);
         initTrack();refresh();scheduleAutosave();setTimeout(()=>{migrateInvNos();if(migrateTypes())refresh()},0);
@@ -1834,6 +1894,7 @@ document.querySelectorAll('.sheet').forEach(sh=>new MutationObserver(()=>{if(!sh
   const t=(await DB.getK('tomb'))||{};KINDS.forEach(k=>tomb[k]=t[k]||{});
   sync=Object.assign(sync,(await DB.getK('sync'))||{});
   initTrack();migrateInvNos();migrateTypes();await cleanupTest133();
+  {const z=await DB.getK('zb');if(z&&ZBIORY[z]&&z!==ZB){ZB=z;refreshViews()}$('#fSort').querySelector('[value=sys]').textContent=Z().primSort}
   fst.sort=(await DB.getK('sort'))||'sys';if(!$('#fSort').querySelector(`option[value="${fst.sort}"]`))fst.sort='sys';$('#fSort').value=fst.sort;
   setView('stock');refresh();updBk();updSync();nativeStart();
   if(sync.repo&&sync.token)doSync(false);

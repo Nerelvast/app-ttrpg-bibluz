@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Magazyn TTRPG-UZ",
-  "short_name": "Magazyn UZ",
-  "description": "Ewidencja, wypożyczenia i inwentaryzacja służbowego zbioru podręczników TTRPG, działająca offline",
+  "name": "UZ-ZLiKP",
+  "short_name": "UZ-ZLiKP",
+  "description": "UZ-ZLiKP: ewidencja, wypożyczenia i inwentaryzacja zbiorów (podręczniki TTRPG, książki), działająca offline",
   "lang": "pl",
   "start_url": "./",
   "scope": "./",
