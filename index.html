@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UZ-ZLiKP</title>
 <meta name="theme-color" content="#0b4f5a">
-<meta name="app-version" content="2.0.1">
+<meta name="app-version" content="2.1.0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="UZ-ZLiKP">
@@ -213,6 +213,19 @@ textarea{min-height:70px!important;resize:vertical}
 .invrow .ii b{display:block;line-height:1.25}
 .invrow .ii span{display:block;font-size:13px;color:var(--mute)}
 .stepper{display:flex;align-items:center;gap:4px;flex:none}
+.cpgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.cpb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:600 14px system-ui,sans-serif;cursor:pointer}
+.cpb.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.cpb.lent{opacity:.6;cursor:default}
+.cpb.add{border-style:dashed;color:var(--mute)}
+.cpb.fx{background:var(--warn);border-color:var(--warn);color:#fff}
+.cplist{display:grid;gap:6px}
+.cpchk{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--field);cursor:pointer}
+.grid .cpchk input{width:22px;height:22px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--accent)}
+.cpchk{margin:0;font-size:15px;color:var(--ink)}
+.cpchk.dis{opacity:.55;cursor:default}
+.cpchk small{display:block;color:var(--mute);font-size:12px}
+.cps .hl b{font-variant-numeric:tabular-nums}
 .stepper button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--field);font-size:22px;font-weight:700;cursor:pointer}
 .stepper b{min-width:44px;text-align:center;font:700 18px/1 Georgia,serif;font-variant-numeric:tabular-nums}
 .stepper b small{display:block;font:12px system-ui,sans-serif;color:var(--mute);margin-top:2px}
@@ -351,7 +364,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
       <div><label for="format">Format</label><select id="format"><option>Papier</option><option>PDF</option><option>Papier + PDF</option></select></div>
       <div><label for="lang">Język</label><select id="lang"><option>polski</option><option>angielski</option><option>niemiecki</option><option>inny</option></select></div>
       <div><label for="year">Rok wydania</label><input id="year" inputmode="numeric" maxlength="4"></div>
-      <div><label for="invNo">Numer inwentarzowy</label><input id="invNo" placeholder="nieobowiązkowy"></div>
+      <div><label for="invNo">Numer inwentarzowy</label><input id="invNo" placeholder="nieobowiązkowy"><p class="note" id="invHint" hidden style="margin:4px 0 0">Nadany automatycznie — możesz zmienić.</p></div>
       <div class="full"><label for="isbn">ISBN / kod kreskowy</label>
         <div class="isbnrow"><input id="isbn" inputmode="numeric" placeholder="zeskanuj lub wpisz">
           <button type="button" class="btn" id="isbnScan">Skanuj</button></div>
@@ -377,7 +390,9 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <p class="note" id="mvBook" style="margin:-6px 0 12px"></p>
     <div class="grid">
       <div><label for="mv_kind">Rodzaj</label><select id="mv_kind"><option value="in">Przyjęcie (+)</option><option value="out">Odpis (−)</option></select></div>
-      <div><label for="mv_qty">Liczba egzemplarzy *</label><input id="mv_qty" type="number" min="1" max="999" inputmode="numeric" required></div>
+      <div id="mvQtyWrap"><label for="mv_qty">Liczba egzemplarzy *</label><input id="mv_qty" type="number" min="1" max="999" inputmode="numeric" required></div>
+      <div class="full" id="mvCpWrap" hidden><label>Które egzemplarze?</label><div id="mvCps" class="cplist"></div></div>
+      <p class="note full" id="mvCpInfo" style="margin:0"></p>
       <div class="full"><label for="mv_date">Data *</label><input id="mv_date" type="date" required></div>
       <div class="full"><label for="mv_note">Notatka</label><input id="mv_note" placeholder="np. dostawa, zalany, zgubiony"></div>
     </div>
@@ -394,8 +409,9 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
   <form class="panel" id="lnform" autocomplete="off">
     <h3><span id="lnTitle">Nowe wypożyczenie</span><button type="button" class="x" data-close aria-label="Zamknij">×</button></h3>
     <div class="grid">
-      <div class="full"><label for="ln_book">Podręcznik *</label>
+      <div class="full"><label for="ln_book">Pozycja *</label>
         <div class="isbnrow"><select id="ln_book"></select><button type="button" class="btn" id="lnScan">Skanuj kod</button></div></div>
+      <div class="full" id="lnCpWrap" hidden><label for="ln_cp">Egzemplarz *</label><select id="ln_cp"></select></div>
       <div class="full"><label for="ln_person">Osoba *</label>
         <div class="isbnrow"><select id="ln_person"></select><button type="button" class="btn" id="lnNewPerson">+ Nowa osoba</button></div></div>
       <div><label for="ln_date">Data wydania *</label><input id="ln_date" type="date" required></div>
@@ -522,11 +538,13 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <input type="file" id="impFile" accept=".json,application/json" hidden>
     <button class="btn" id="impCsv">Importuj z pliku CSV (pozycje lub osoby)</button>
     <button class="btn" id="undoCsv" hidden>Cofnij ostatni import CSV</button>
+    <button class="btn" id="numGo">Nadaj brakujące numery inwentarzowe</button>
+    <button class="btn" id="numUndo" hidden>Cofnij ostatnie nadanie numerów</button>
     <button class="btn" id="expCsv">Eksportuj stan bieżącego zbioru do Excela (.csv)</button>
     <button class="btn" id="expLoansCsv">Eksportuj wypożyczenia bieżącego zbioru (.csv)</button>
     <button class="btn" id="expPeopleCsv">Eksportuj osoby do Excela (.csv)</button>
     <textarea id="copybox" readonly></textarea>
-    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.0.1</p>
+    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.1.0</p>
     <p class="note" id="saveNote">Wszystko jest zapisane tylko na tym urządzeniu. Rób kopię zapasową co jakiś czas.</p>
   </div>
 </div>
@@ -575,7 +593,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
 
 <script>
 {
-const APP='magazyn-ttrpg-uz',VER='2.0.1';
+const APP='magazyn-ttrpg-uz',VER='2.1.0';
 const TYPES=['Podręcznik główny','Podręcznik gracza','Setting / świat','Scenariusze','Zestaw startowy','Startery','Akcesoria','Inne'];
 /* 2.0.0: zbiory — osobne pozycje, ruchy, wypożyczenia i inwentaryzacje; osoby wspólne */
 const ZBIORY={
@@ -613,7 +631,7 @@ const DB={db:null,
   setK(k,v){if(this.db){try{this.db.transaction('kv','readwrite').objectStore('kv').put(v,k);return}catch(e){}}
     try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){toast('Nie udało się zapisać — zrób kopię zapasową!')}}
 };
-function save(...ks){ks.forEach(k=>{if(k!=='people')syncView(k)});let ch=false;ks.forEach(k=>{if(track(k))ch=true;DB.setK(k,getArr(k))});scheduleAutosave();markDirty();if(ch)scheduleSync()}
+function save(...ks){ks.forEach(k=>{if(k!=='people')syncView(k)});if((ks.includes('moves')||ks.includes('loans'))&&fillCopies())['moves','loans'].forEach(k=>{if(!ks.includes(k)){syncView(k);ks.push(k)}});let ch=false;ks.forEach(k=>{if(track(k))ch=true;DB.setK(k,getArr(k))});scheduleAutosave();markDirty();if(ch)scheduleSync()}
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
 function hue(s){let h=0;for(const c of String(s).toLowerCase())h=(h*31+c.charCodeAt(0))%360;return h}
@@ -657,6 +675,49 @@ function stockMap(){
   return m;
 }
 const stockOf=id=>stockMap().get(id)||{tot:0,lent:0,over:0};
+/* 2.1.0: numer inwentarzowy pozycji (UZ-ZLiKP/KS/0001) i numery egzemplarzy (.1, .2 — od drugiego egzemplarza) */
+const INV_BASE=z=>'UZ-ZLiKP/'+(z==='ks'?'KS':'TTRPG')+'/';
+function nextInvBase(z=ZB){const P=INV_BASE(z);let mx=0;
+  ALL.books.filter(b=>zbOf(b)===z).concat(z===ZB?books:[]).forEach(b=>{const t=String(b.invNo||'').trim();if(t.startsWith(P)&&/^\d+$/.test(t.slice(P.length)))mx=Math.max(mx,+t.slice(P.length))});
+  return P+String(mx+1).padStart(4,'0')}
+const mvSort=(a,b)=>(a.date||'').localeCompare(b.date||'')||(+a.added||0)-(+b.added||0);
+const inView=id=>books.some(b=>b.id===id);
+function copiesOf(id){ /* max = najwyższy nadany numer, act = egzemplarze na stanie, lent = wypożyczone (nr → wypożyczenie), outs = odpisane (nr → ruch) */
+  const ms=(inView(id)?moves:ALL.moves).filter(m=>m.bookId===id),ls=(inView(id)?loans:ALL.loans).filter(l=>l.bookId===id&&!l.ret);
+  const ins=new Set(),outs=new Map();let max=0;
+  ms.forEach(m=>(m.cp||[]).forEach(i=>{if(m.qty>0){ins.add(i);max=Math.max(max,i)}else outs.set(i,m)}));
+  const act=[...ins].filter(i=>!outs.has(i)).sort((a,b)=>a-b),lent=new Map();
+  ls.forEach(l=>{if(l.cp)lent.set(+l.cp,l)});
+  return{max,act,lent,outs};
+}
+function cpLabel(b,i,max){if(!b)return'';if(!i)return b.invNo||'';if(max==null)max=copiesOf(b.id).max;return b.invNo?b.invNo+(max>1?'.'+i:''):(max>1?'egz. '+i:'')}
+const cpName=(b,i,max)=>cpLabel(b,i,max)||'egzemplarz';
+const noTxt=v=>v?(v.startsWith('egz. ')?v:'nr inw. '+v):'';
+function loanNo(l){const b=bookById(l.bookId);return b?cpLabel(b,l.cp):''}
+function cpLabels(b){const c=copiesOf(b.id);return c.max>1||b.invNo?c.act.map(i=>cpLabel(b,i,c.max)):[]}
+function cpShort(x,list){return x.invNo?x.invNo+'.'+list.join(', .'):'egz. '+list.join(', ')}
+function fillCopies(){ /* nadaje brakujące numery egzemplarzy w ruchach i aktywnych wypożyczeniach; zwraca true, gdy coś zmieniono */
+  let ch=false;const byB=new Map(),lnB=new Map(),same=(a,b)=>JSON.stringify(a||null)===JSON.stringify(b||null);
+  ALL.moves.forEach(m=>{if(!byB.has(m.bookId))byB.set(m.bookId,[]);byB.get(m.bookId).push(m)});
+  ALL.loans.forEach(l=>{if(l.ret)return;if(!lnB.has(l.bookId))lnB.set(l.bookId,[]);lnB.get(l.bookId).push(l)});
+  byB.forEach((ms,id)=>{
+    ms.sort(mvSort);let mx=0;ms.forEach(m=>{if(m.qty>0&&Array.isArray(m.cp))m.cp.forEach(i=>{if(i>mx)mx=i})});
+    const used=new Set();
+    ms.forEach(m=>{if(!(m.qty>0))return;const c=(Array.isArray(m.cp)?m.cp:[]).filter(i=>i>0&&!used.has(i)).slice(0,m.qty);
+      while(c.length<m.qty)c.push(++mx);c.forEach(i=>used.add(i));if(!same(c,m.cp)){m.cp=c;ch=true}});
+    const outs=new Set(),fix=[],ls=(lnB.get(id)||[]).sort(mvSort),lentCp=new Set(ls.map(l=>+l.cp).filter(Boolean));
+    ms.forEach(m=>{if(!(m.qty<0))return;const n=-m.qty;
+      if(Array.isArray(m.cp)&&m.cp.length===n&&new Set(m.cp).size===n&&m.cp.every(i=>used.has(i)&&!outs.has(i)))m.cp.forEach(i=>outs.add(i));else fix.push(m)});
+    fix.forEach(m=>{const n=-m.qty,c=(Array.isArray(m.cp)?m.cp:[]).filter(i=>used.has(i)&&!outs.has(i)).slice(0,n);
+      const pool=[...used].filter(i=>!outs.has(i)&&!c.includes(i)).sort((a,b)=>b-a);
+      pool.filter(i=>!lentCp.has(i)).forEach(i=>{if(c.length<n)c.push(i)});pool.forEach(i=>{if(c.length<n&&!c.includes(i))c.push(i)});
+      c.sort((a,b)=>a-b);c.forEach(i=>outs.add(i));if(!same(c,m.cp)){m.cp=c;ch=true}});
+    const act=[...used].filter(i=>!outs.has(i)).sort((a,b)=>a-b),taken=new Set(),redo=[];
+    ls.forEach(l=>{const c=+l.cp;if(c&&act.includes(c)&&!taken.has(c))taken.add(c);else redo.push(l)});
+    redo.forEach(l=>{const f=act.find(i=>!taken.has(i));if(f){taken.add(f);if(l.cp!==f){l.cp=f;ch=true}}});
+  });
+  return ch;
+}
 const personName=l=>{const p=personById(l.personId);return p?p.name:(l.personName||'(osoba usunięta)')};
 function dueTxt(l){
   if(l.ret)return`zwrócono ${dpl(l.ret)}`;
@@ -746,7 +807,7 @@ function renderStock(){
   let r=books.filter(b=>{const o=m.get(b.id);
     if(t==='avail'&&o.tot-o.lent<=0)return false;if(t==='lent'&&!o.lent)return false;if(t==='over'&&!o.over)return false;
     if(fst.sys&&!primMatch(b,fst.sys))return false;if(fst.loc&&b.loc!==fst.loc)return false;
-    return!q||[b.title,b.author,...authorsOf(b).map(a=>a.f+' '+a.l),b.system,b.edition,b.publisher,b.isbn,b.invNo,b.loc,b.cond,b.note,...(lentBy.get(b.id)||[]).map(personName)].join(' ').toLowerCase().includes(q)});
+    return!q||[b.title,b.author,...authorsOf(b).map(a=>a.f+' '+a.l),b.system,b.edition,b.publisher,b.isbn,b.invNo,...cpLabels(b),b.loc,b.cond,b.note,...(lentBy.get(b.id)||[]).map(personName)].join(' ').toLowerCase().includes(q)});
   const tt=(a,b)=>a.title.localeCompare(b.title,'pl');
   const G=GROUPS[fst.sort];
   if(fst.sort==='title')r.sort(tt);
@@ -807,17 +868,19 @@ $('#authRows').addEventListener('click',e=>{const b=e.target.closest('button');i
 $('#authRows').addEventListener('change',e=>{const i=e.target;if(!i.classList.contains('al'))return;const f=i.parentNode.querySelector('.af'),k=fillAuthors.known&&fillAuthors.known.get(i.value.trim());if(k&&!f.value)f.value=k});
 function editBook(b,preset){
   editId=b?b.id:null;applyZbForm();$('#edTitle').textContent=b?Z().Edit:Z().New;$('#delBtn').hidden=!b;
-  const d=b||Object.assign({type:Z().types[0],format:'Papier',lang:'polski',[Z().prim]:fst.sys,loc:fst.loc,inDate:today()},preset||{});
+  const d=b||Object.assign({type:Z().types[0],format:'Papier',lang:'polski',[Z().prim]:fst.sys,loc:fst.loc,inDate:today(),invNo:nextInvBase()},preset||{});
   BF.forEach(k=>$('#'+k).value=d[k]??'');
   fillAuthors(b?authorsOf(b):(fst.sys&&ZB==='ks'?parseAuthorTxt(''):[]));
-  $('#copiesWrap').hidden=!!b;$('#copiesNote').hidden=!b;$('#copies').value=1;$('#isbnMsg').textContent='';
+  $('#copiesWrap').hidden=!!b;$('#copiesNote').hidden=!b;$('#invHint').hidden=!!b;$('#copies').value=1;$('#isbnMsg').textContent='';
   renderBookInfo();open('#bookSheet');
   if(!b)setTimeout(()=>$('#title').focus(),50);
 }
 function renderBookInfo(){
   const box=$('#bkInfo');if(!editId){box.innerHTML='';return}
   const b=bookById(editId);if(!b){box.innerHTML='';return}
-  const o=stockOf(b.id),a=o.tot-o.lent;
+  const o=stockOf(b.id),a=o.tot-o.lent,c=copiesOf(b.id),showCp=!!(b.invNo||c.max>1),cpPre=l=>showCp&&l.cp?esc(cpLabel(b,l.cp,c.max))+' · ':'';
+  const cpHtml=showCp&&(c.act.length||c.outs.size)?`<h5>Egzemplarze</h5><ul class="hist cps">${c.act.map(i=>{const l=c.lent.get(i);
+      return`<li>${l?`<button type="button" class="hb" data-ln="${esc(l.id)}">`:''}<span class="hl"><b>${esc(cpName(b,i,c.max))}</b><small class="${l&&isOver(l)?'red':''}">${l?`↪ ${esc(personName(l))} · do ${dpl(l.due)}${isOver(l)?' · po terminie':''}`:'na miejscu'}</small></span>${l?'</button>':''}</li>`}).join('')}</ul>${c.outs.size?`<p class="note">Odpisane: ${[...c.outs].sort((x,y)=>x[0]-y[0]).map(([i,m])=>esc(cpName(b,i,c.max))+' ('+dpl(m.date)+')').join(', ')}</p>`:''}`:'';
   const act=loans.filter(l=>l.bookId===b.id&&!l.ret).sort((x,y)=>(x.due||'').localeCompare(y.due||''));
   const done=loans.filter(l=>l.bookId===b.id&&l.ret).sort((x,y)=>y.ret.localeCompare(x.ret));
   const allMv=moves.filter(x=>x.bookId===b.id),inits=allMv.filter(x=>x.kind==='init').sort((x,y)=>x.date.localeCompare(y.date));
@@ -825,10 +888,11 @@ function renderBookInfo(){
   box.innerHTML=`<div class="pstat" style="margin-top:0">
     <div class="stockline">Dostępne <b>${a} z ${o.tot}</b>${o.lent?` · wypożyczone ${o.lent}`:''}${o.over?` · <span class="red">${o.over} po terminie</span>`:''}</div>
     <div class="btns"><button type="button" class="btn pri" data-act="lend" ${a<1?'disabled':''}>Wypożycz</button><button type="button" class="btn" data-act="in">Przyjęcie</button><button type="button" class="btn" data-act="out" ${a<1?'disabled':''}>Odpis</button></div>
-    ${act.length?`<h5>Wypożyczone teraz</h5><ul class="hist">${act.map(l=>`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl"><b>${esc(personName(l))}</b><small class="${isOver(l)?'red':''}">od ${dpl(l.date)} · do ${dpl(l.due)} · ${esc(dueTxt(l))}${loanExtraTxt(l)}</small></span></button>${remBtn(l)}<button type="button" class="btn small" data-ret="${esc(l.id)}">Zwrot</button></li>`).join('')}</ul>`:''}
+    ${cpHtml}
+    ${act.length?`<h5>Wypożyczone teraz</h5><ul class="hist">${act.map(l=>`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl"><b>${esc(personName(l))}</b><small class="${isOver(l)?'red':''}">${cpPre(l)}od ${dpl(l.date)} · do ${dpl(l.due)} · ${esc(dueTxt(l))}${loanExtraTxt(l)}</small></span></button>${remBtn(l)}<button type="button" class="btn small" data-ret="${esc(l.id)}">Zwrot</button></li>`).join('')}</ul>`:''}
     ${inits.map(x=>`<ul class="hist" style="margin-top:10px"><li><button type="button" class="hb" data-mv="${esc(x.id)}"><span class="hl">Wprowadzono na stan: <b>${x.qty} ${egz(x.qty)}</b><small>${dpl(x.date)}${x.note?' · '+esc(x.note):''}</small></span></button></li></ul>`).join('')}
     <h5>Ruchy magazynowe</h5>${mv.length?`<ul class="hist">${mv.map(x=>`<li><button type="button" class="hb" data-mv="${esc(x.id)}"><span class="hl"><span class="qty ${x.qty>0?'plus':'minus'}">${x.qty>0?'+':'−'}${Math.abs(x.qty)}</span> ${x.kind==='init'?'wprowadzenie na stan':x.kind==='in'?'przyjęcie':'odpis'}<small>${dpl(x.date)}${x.note?' · '+esc(x.note):''}</small></span></button></li>`).join('')}</ul>`:'<div class="bm">Brak ruchów.</div>'}
-    ${done.length?`<h5>Historia wypożyczeń</h5><ul class="hist">${done.slice(0,30).map(l=>`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl">${esc(personName(l))}<small>${dpl(l.date)} – ${dpl(l.ret)}${l.ret>l.due?' · <span class="red">oddane po terminie</span>':''}</small></span></button></li>`).join('')}</ul>${done.length>30?`<p class="note">…i ${done.length-30} wcześniejszych.</p>`:''}`:''}
+    ${done.length?`<h5>Historia wypożyczeń</h5><ul class="hist">${done.slice(0,30).map(l=>`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl">${esc(personName(l))}<small>${cpPre(l)}${dpl(l.date)} – ${dpl(l.ret)}${l.ret>l.due?' · <span class="red">oddane po terminie</span>':''}</small></span></button></li>`).join('')}</ul>${done.length>30?`<p class="note">…i ${done.length-30} wcześniejszych.</p>`:''}`:''}
   </div>`;
 }
 $('#bkInfo').onclick=e=>{
@@ -855,8 +919,9 @@ $('#form').onsubmit=e=>{
     if(!isDate(d.inDate))d.inDate=today();
     const dup=books.find(b=>b.title.toLowerCase()===d.title.toLowerCase()&&primKey(b).toLowerCase()===(d[Z().prim]||'').toLowerCase());
     const id=nid();books.push({...d,id,added:Date.now()});
-    moves.push({id:nid(),bookId:id,kind:'init',qty:n,date:d.inDate,note:'',added:Date.now()});
-    save('books','moves');toast(dup?'Dodano — uwaga, taki tytuł już jest w magazynie!':`Dodano: ${n} ${egz(n)}`);
+    moves.push({id:nid(),bookId:id,kind:'init',qty:n,date:d.inDate,note:'',cp:Array.from({length:n},(_,k)=>k+1),added:Date.now()});
+    save('books','moves');const nb=bookById(id),nr=d.invNo?(n>1?` · nr ${cpLabel(nb,1,n)} – .${n}`:` · nr ${d.invNo}`):'';
+    toast(dup?'Dodano — uwaga, taki tytuł już jest w magazynie!':`Dodano: ${n} ${egz(n)}${nr}`);
   }
   close($('#bookSheet'));refresh();
 };
@@ -879,30 +944,59 @@ function openMove(m,bookId,kind){
   $('#mvTitle').textContent=m?(k==='init'?'Wprowadzenie na stan':'Ruch magazynowy'):k==='in'?'Przyjęcie':'Odpis';
   $('#mvBook').textContent=b.title+(dispPrim(b)?' · '+dispPrim(b):'');
   $('#mv_kind').innerHTML=k==='init'?'<option value="init">Wprowadzenie na stan (+)</option>':'<option value="in">Przyjęcie (+)</option><option value="out">Odpis (−)</option>';
-  $('#mv_kind').value=k;$('#mv_kind').disabled=k==='init';
+  $('#mv_kind').value=k;$('#mv_kind').disabled=!!m||k==='init';
   $('#mv_qty').value=m?Math.abs(m.qty):1;$('#mv_date').value=m?m.date:today();$('#mv_note').value=m?m.note||'':'';
   $('#mv_note').placeholder=k==='out'?'np. zniszczony, zgubiony':'np. dostawa, darowizna';
-  $('#mvMsg').textContent='';$('#mvDel').hidden=!m||k==='init';open('#mvSheet');
+  $('#mvMsg').textContent='';$('#mvDel').hidden=!m||k==='init';mvUi();open('#mvSheet');
 }
-$('#mv_kind').onchange=()=>{$('#mv_note').placeholder=$('#mv_kind').value==='out'?'np. zniszczony, zgubiony':'np. dostawa, darowizna'};
+function mvUi(){
+  const k=$('#mv_kind').value,out=k==='out',b=bookById(mvBook),c=copiesOf(mvBook),m=mvEdit&&moves.find(x=>x.id===mvEdit);
+  $('#mvQtyWrap').hidden=out;$('#mv_qty').required=!out;$('#mvCpWrap').hidden=!out;$('#mvCpInfo').textContent='';
+  if(!out){mvInfo();return}
+  const mine=new Set(m&&m.qty<0?m.cp||[]:[]),list=[...new Set([...c.act,...mine])].sort((x,y)=>x-y),free=list.filter(i=>!c.lent.has(i));
+  $('#mvCps').innerHTML=list.length?list.map(i=>{const l=c.lent.get(i),dis=!!l&&!mine.has(i),on=mine.has(i)||(!m&&free.length===1&&!l);
+    return`<label class="cpchk ${dis?'dis':''}"><input type="checkbox" value="${i}" ${on?'checked':''} ${dis?'disabled':''}><span><b>${esc(cpName(b,i,c.max))}</b>${l?`<small>wypożyczony: ${esc(personName(l))} — najpierw zwrot</small>`:''}</span></label>`}).join(''):'<p class="note">Brak egzemplarzy do odpisania.</p>';
+}
+function mvInfo(){
+  if($('#mv_kind').value==='out'||mvEdit)return;
+  const b=bookById(mvBook),c=copiesOf(mvBook),n=Math.floor(+$('#mv_qty').value)||0;let t='';
+  if(n>0&&n<=999&&(b.invNo||c.max+n>1)){const nm=c.max+n,nums=[];for(let i=c.max+1;i<=Math.min(nm,c.max+4);i++)nums.push(cpLabel(b,i,nm));
+    t=(n===1?'Nowy numer: ':'Nowe numery: ')+nums.join(', ')+(n>4?` … ${cpLabel(b,nm,nm)}`:'');
+    if(b.invNo&&c.max===1&&c.act.includes(1))t+=`. Uwaga: dotychczasowy egzemplarz zmieni numer z ${cpLabel(b,1,1)} na ${cpLabel(b,1,nm)} — popraw naklejkę.`}
+  $('#mvCpInfo').textContent=t;
+}
+$('#mv_qty').addEventListener('input',mvInfo);
+$('#mv_kind').onchange=()=>{$('#mv_note').placeholder=$('#mv_kind').value==='out'?'np. zniszczony, zgubiony':'np. dostawa, darowizna';mvUi()};
 function stockAfter(bookId,skipMoveId,extra){ /* ile byłoby egzemplarzy razem i ile wypożyczonych */
   const tot=moves.filter(x=>x.bookId===bookId&&x.id!==skipMoveId).reduce((s,x)=>s+(+x.qty||0),0)+extra;
   return{tot,lent:loans.filter(l=>l.bookId===bookId&&!l.ret).length};
 }
 $('#mvform').onsubmit=e=>{
-  e.preventDefault();const kind=$('#mv_kind').value,n=Math.floor(+$('#mv_qty').value),date=$('#mv_date').value,note=$('#mv_note').value.trim();
+  e.preventDefault();const kind=$('#mv_kind').value,date=$('#mv_date').value,note=$('#mv_note').value.trim(),c=copiesOf(mvBook),b=bookById(mvBook),old=mvEdit&&moves.find(x=>x.id===mvEdit);
+  const pick=[...document.querySelectorAll('#mvCps input:checked')].map(x=>+x.value);
+  const n=kind==='out'?pick.length:Math.floor(+$('#mv_qty').value);
+  if(kind==='out'&&!n){$('#mvMsg').textContent='Zaznacz egzemplarze do odpisania.';return}
   if(!(n>=1&&n<=999)){$('#mvMsg').textContent='Podaj liczbę egzemplarzy (od 1).';return}
+  let cp;
+  if(kind==='out'){const busy=pick.find(i=>c.lent.has(i));if(busy){$('#mvMsg').textContent=`Egzemplarz ${cpName(b,busy,c.max)} jest wypożyczony — najpierw przyjmij zwrot.`;return}cp=pick}
+  else if(!old){cp=[];for(let i=c.max+1;i<=c.max+n;i++)cp.push(i)}
+  else{cp=(old.cp||[]).slice(0,n);const gone=(old.cp||[]).slice(n);
+    const bad=gone.find(i=>c.lent.has(i)||c.outs.has(i));if(bad){$('#mvMsg').textContent=c.lent.has(bad)?`Nie można: egzemplarz ${cpName(b,bad,c.max)} jest wypożyczony.`:`Nie można: egzemplarz ${cpName(b,bad,c.max)} został odpisany — najpierw usuń ten odpis.`;return}
+    let mx=c.max;while(cp.length<n)cp.push(++mx)}
   if(!isDate(date)){$('#mvMsg').textContent='Podaj datę.';return}
   const qty=kind==='out'?-n:n,s=stockAfter(mvBook,mvEdit,qty);
   if(s.tot<s.lent){$('#mvMsg').textContent=`Nie można: po tej zmianie byłoby ${s.tot} ${egz(s.tot)}, a wypożyczonych jest ${s.lent}. Najpierw przyjmij zwroty.`;return}
   if(s.tot<0){$('#mvMsg').textContent='Nie można odpisać więcej egzemplarzy, niż jest w magazynie.';return}
-  if(mvEdit)Object.assign(moves.find(x=>x.id===mvEdit),{kind,qty,date,note});
-  else moves.push({id:nid(),bookId:mvBook,kind,qty,date,note,added:Date.now()});
+  const renum=kind!=='out'&&!old&&b.invNo&&c.max===1&&c.act.includes(1);
+  if(mvEdit)Object.assign(old,{kind,qty,date,note,cp});
+  else moves.push({id:nid(),bookId:mvBook,kind,qty,date,note,cp,added:Date.now()});
   save('moves');close($('#mvSheet'));refresh();
-  toast(kind==='out'?`Odpisano ${n} ${egz(n)}`:kind==='in'?`Przyjęto ${n} ${egz(n)}`:'Zapisano');
+  const c2=copiesOf(mvBook),lab=cp.map(i=>cpLabel(b,i,c2.max)).filter(Boolean);
+  toast(kind==='out'?`Odpisano ${n} ${egz(n)}${lab.length?': '+lab.join(', '):''}`:kind==='in'?`Przyjęto ${n} ${egz(n)}${lab.length?': '+lab[0]+(lab.length>1?' – '+lab[lab.length-1]:''):''}${renum?` · pierwszy egzemplarz ma teraz nr ${cpLabel(b,1,c2.max)}`:''}`:'Zapisano');
 };
 $('#mvDel').onclick=()=>{
-  const m=moves.find(x=>x.id===mvEdit);if(!m)return;const s=stockAfter(m.bookId,m.id,0);
+  const m=moves.find(x=>x.id===mvEdit);if(!m)return;const s=stockAfter(m.bookId,m.id,0),c=copiesOf(m.bookId);
+  if(m.qty>0){const bad=(m.cp||[]).find(i=>c.lent.has(i)||c.outs.has(i));if(bad){$('#mvMsg').textContent=`Nie można usunąć: egzemplarz ${cpName(bookById(m.bookId),bad,c.max)} jest ${c.lent.has(bad)?'wypożyczony':'odpisany'}.`;return}}
   if(s.tot<s.lent||s.tot<0){$('#mvMsg').textContent='Nie można usunąć: zabrakłoby egzemplarzy dla aktywnych wypożyczeń.';return}
   moves=moves.filter(x=>x.id!==m.id);save('moves');close($('#mvSheet'));refresh();
   showUndo('Usunięto ruch magazynowy',()=>{moves.push(m);save('moves');refresh()});
@@ -922,7 +1016,7 @@ function openLoan(l,preset){
   lnEdit=l?l.id:null;preset=preset||{};
   $('#lnTitle').textContent=l?'Wypożyczenie':'Nowe wypożyczenie';
   const bookId=l?l.bookId:preset.bookId||'',sel=l&&!l.ret?l.bookId:'';
-  $('#ln_book').innerHTML=bookOptions(sel);$('#ln_book').value=bookId;
+  $('#ln_book').innerHTML=bookOptions(sel);$('#ln_book').value=bookId;cpOptions(bookId,l&&l.id,l&&l.cp);
   $('#ln_person').innerHTML=personOptions();$('#ln_person').value=l?l.personId:preset.personId||'';
   if(l&&!personById(l.personId)){$('#ln_person').insertAdjacentHTML('beforeend',`<option value="${esc(l.personId)}">${esc(personName(l))}</option>`);$('#ln_person').value=l.personId}
   $('#ln_date').value=l?l.date:today();$('#ln_due').value=l?l.due:addDays(today(),14);
@@ -931,11 +1025,20 @@ function openLoan(l,preset){
   $('#lnInfo').innerHTML=l?loanHistTxt(l):'';
   open('#lnSheet');
 }
+function cpOptions(bookId,cur,keep){
+  const b=bookById(bookId),w=$('#lnCpWrap'),s=$('#ln_cp');if(!b){s.innerHTML='';w.hidden=true;return}
+  const c=copiesOf(bookId),list=[...new Set([...c.act,...(keep?[+keep]:[])])].sort((x,y)=>x-y);
+  const busy=i=>{const l=c.lent.get(i);return l&&l.id!==cur?l:null};
+  s.innerHTML=list.map(i=>{const l=busy(i);return`<option value="${i}" ${l?'disabled':''}>${esc(cpName(b,i,c.max))}${l?' — wypożyczony: '+esc(personName(l)):c.act.includes(i)?'':' (odpisany)'}</option>`}).join('');
+  const first=list.find(i=>!busy(i));s.value=keep&&list.includes(+keep)?String(keep):first?String(first):'';
+  w.hidden=list.length<2;
+}
+$('#ln_book').addEventListener('change',()=>cpOptions($('#ln_book').value,lnEdit,null));
 $('#lnChips').onclick=e=>{const b=e.target.closest('[data-d]');if(b)$('#ln_due').value=addDays($('#ln_date').value||today(),+b.dataset.d)};
 $('#lnNewPerson').onclick=()=>editPerson(null,true);
 $('#lnScan').onclick=()=>startScan(n=>{const b=findByIsbn(n);if(!b){toast('Nie ma w tym zbiorze pozycji z kodem '+n);return}
   const o=stockOf(b.id);if(o.tot-o.lent<1&&b.id!==$('#ln_book').value){toast(`„${b.title}” — wszystkie egzemplarze są wypożyczone`);return}
-  $('#ln_book').value=b.id;toast('Wybrano: '+b.title)});
+  $('#ln_book').value=b.id;cpOptions(b.id,lnEdit,null);toast('Wybrano: '+b.title)});
 $('#lnform').onsubmit=e=>{
   e.preventDefault();const msg=$('#lnMsg');
   const d={bookId:$('#ln_book').value,personId:$('#ln_person').value,date:$('#ln_date').value,due:$('#ln_due').value,note:$('#ln_note').value.trim(),ret:lnEdit?$('#ln_ret').value:''};
@@ -945,7 +1048,11 @@ $('#lnform').onsubmit=e=>{
   if(d.due<d.date){msg.textContent='Termin zwrotu nie może być wcześniejszy niż data wydania.';return}
   if(d.ret&&d.ret<d.date){msg.textContent='Data zwrotu nie może być wcześniejsza niż data wydania.';return}
   if(!d.ret){const o=stockOf(d.bookId),cur=lnEdit&&loans.find(l=>l.id===lnEdit),mine=cur&&!cur.ret&&cur.bookId===d.bookId?1:0;
-    if(o.tot-o.lent+mine<1){msg.textContent='Wszystkie egzemplarze tej pozycji są już wypożyczone.';return}}
+    if(o.tot-o.lent+mine<1){msg.textContent='Wszystkie egzemplarze tej pozycji są już wypożyczone.';return}
+    const c=copiesOf(d.bookId),cp=+$('#ln_cp').value;
+    if(c.act.length){if(!c.act.includes(cp)){msg.textContent='Wybierz egzemplarz.';return}
+      const lo=c.lent.get(cp);if(lo&&lo.id!==lnEdit){msg.textContent='Ten egzemplarz jest już wypożyczony — wybierz inny.';return}d.cp=cp}}
+  else if(+$('#ln_cp').value)d.cp=+$('#ln_cp').value;
   const p=personById(d.personId);if(p)d.personName=p.name;
   if(lnEdit){Object.assign(loans.find(l=>l.id===lnEdit),d);toast('Zapisano')}
   else{loans.push({...d,id:nid(),added:Date.now()});const b=bookById(d.bookId);toast(`Wypożyczono do ${dpl(d.due)}`)}
@@ -971,7 +1078,7 @@ function loanHistTxt(l){const e=(l.ext||[]);return[...e.map(x=>`Przedłużono ${
 async function remindLoan(id){
   const l=ALL.loans.find(x=>x.id===id)||loans.find(x=>x.id===id);if(!l)return;const p=personById(l.personId),b=bookById(l.bookId);
   if(!p||!okEmail(p.email||'')){toast('Ta osoba nie ma poprawnego adresu e-mail');return}
-  const gen=b&&zbOf(b)==='ks'?'książki':'podręcznika',title=b?b.title:'pozycja',inv=b&&b.invNo?` (nr inw. ${b.invNo})`:'',over=isOver(l),who=(await DB.getK('who'))||'';
+  const gen=b&&zbOf(b)==='ks'?'książki':'podręcznika',title=b?b.title:'pozycja',inv=b&&loanNo(l)?` (${noTxt(loanNo(l))})`:'',over=isOver(l),who=(await DB.getK('who'))||'';
   const body=`Dzień dobry,\n\nprzypominam o zwrocie ${gen} „${title}”${inv}, wypożyczonego ${dpl(l.date)}. ${over?`Termin zwrotu minął ${dpl(l.due)}.\nProszę o zwrot w najbliższym możliwym terminie.`:`Termin zwrotu upływa ${dpl(l.due)}.`}\n\nPozdrawiam${who?',\n'+who:''}`;
   const url=`mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent('Przypomnienie o zwrocie: '+title)}&body=${encodeURIComponent(body)}`;
   l.rem=today();save('loans');refresh();
@@ -996,13 +1103,13 @@ function loanRow(l,showBook=true){
   const b=bookById(l.bookId),p=personById(l.personId),ov=isOver(l);
   return`<div class="lrow ${ov?'over':''}"><button class="lmain" data-ln="${esc(l.id)}"><span class="bt" style="display:block">${showBook?esc(b?b.title:'(pozycja usunięta)'):esc(personName(l))}</span>
     <span class="bm" style="display:block">${showBook?`${esc(personName(l))}${p?' · '+(p.kind==='student'?'student':'współpracownik'):''}`:''}${showBook?'<br>':''}wydano ${dpl(l.date)} · termin ${dpl(l.due)}</span>
-    <span class="tags"><span class="tag ${l.ret?'':ov?'over':'lent'}">${esc(dueTxt(l))}</span>${b&&b.invNo?`<span class="tag">nr inw. ${esc(b.invNo)}</span>`:''}${loanExtraTags(l)}${l.note?`<span class="tag">${esc(l.note)}</span>`:''}</span></button>
+    <span class="tags"><span class="tag ${l.ret?'':ov?'over':'lent'}">${esc(dueTxt(l))}</span>${b&&loanNo(l)?`<span class="tag">${esc(noTxt(loanNo(l)))}</span>`:''}${loanExtraTags(l)}${l.note?`<span class="tag">${esc(l.note)}</span>`:''}</span></button>
     ${l.ret?'':`<span class="lact">${remBtn(l)}<button class="btn small" data-ret="${esc(l.id)}">Zwrot</button></span>`}</div>`;
 }
 function renderLoans(){
   const t=st.loans.t,q=st.loans.q.toLowerCase().trim(),L=$('#lList');
   let r=loans.filter(l=>t==='active'?!l.ret:t==='over'?isOver(l):t==='ret'?!!l.ret:true);
-  if(q)r=r.filter(l=>{const b=bookById(l.bookId),p=personById(l.personId);return[b&&b.title,b&&dispPrim(b),b&&b.author,b&&b.invNo,personName(l),p&&p.email,l.note].join(' ').toLowerCase().includes(q)});
+  if(q)r=r.filter(l=>{const b=bookById(l.bookId),p=personById(l.personId);return[b&&b.title,b&&dispPrim(b),b&&b.author,b&&b.invNo,loanNo(l),personName(l),p&&p.email,l.note].join(' ').toLowerCase().includes(q)});
   r.sort((a,b)=>(!a.ret&&!b.ret)?(a.due||'').localeCompare(b.due||''):(!a.ret)?-1:(!b.ret)?1:b.ret.localeCompare(a.ret));
   const ov=loans.filter(isOver).length;
   $('#lSum').innerHTML=loans.length?`${r.length} ${pozycji(r.length)}${ov&&t!=='over'?` · <span class="red">${ov} po terminie</span>`:''}`:'';
@@ -1043,7 +1150,7 @@ function renderPersonInfo(){
   box.innerHTML=`<div class="pstat">
     <div class="stockline">Ma teraz: <b>${act.length}</b>${ov?` · <span class="red">${ov} po terminie</span>`:''}</div>
     <div class="btns"><button type="button" class="btn pri" data-act="lend">Wypożycz tej osobie</button></div>
-    ${act.length?`<h5>Wypożyczone teraz</h5><ul class="hist">${act.map(l=>{const b=bookById(l.bookId);return`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl">${zt(l)}<b>${esc(b?b.title:'(pozycja usunięta)')}</b><small class="${isOver(l)?'red':''}">od ${dpl(l.date)} · do ${dpl(l.due)} · ${esc(dueTxt(l))}${loanExtraTxt(l)}</small></span></button>${remBtn(l)}<button type="button" class="btn small" data-ret="${esc(l.id)}">Zwrot</button></li>`}).join('')}</ul>`:''}
+    ${act.length?`<h5>Wypożyczone teraz</h5><ul class="hist">${act.map(l=>{const b=bookById(l.bookId);return`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl">${zt(l)}<b>${esc(b?b.title:'(pozycja usunięta)')}</b><small class="${isOver(l)?'red':''}">${loanNo(l)?esc(noTxt(loanNo(l)))+' · ':''}od ${dpl(l.date)} · do ${dpl(l.due)} · ${esc(dueTxt(l))}${loanExtraTxt(l)}</small></span></button>${remBtn(l)}<button type="button" class="btn small" data-ret="${esc(l.id)}">Zwrot</button></li>`}).join('')}</ul>`:''}
     ${done.length?`<h5>Historia wypożyczeń (${done.length})</h5><ul class="hist">${done.slice(0,30).map(l=>{const b=bookById(l.bookId);return`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl">${zt(l)}${esc(b?b.title:'(pozycja usunięta)')}<small>${dpl(l.date)} – ${dpl(l.ret)}${l.ret>l.due?' · <span class="red">oddane po terminie</span>':''}</small></span></button></li>`}).join('')}</ul>`:''}
   </div>`;
 }
@@ -1116,7 +1223,10 @@ function migrateInvNos(){
 }
 function invRows(inv){
   const m=stockMap();
-  return books.map(b=>{const o=m.get(b.id);return{id:b.id,title:b.title,system:dispPrim(b),invNo:b.invNo||'',loc:b.loc||'',isbn:b.isbn||'',tot:o.tot,lent:o.lent,exp:Math.max(0,o.tot-o.lent),found:+(inv.found||{})[b.id]||0}});
+  return books.map(b=>{const o=m.get(b.id),c=copiesOf(b.id),r={id:b.id,title:b.title,system:dispPrim(b),invNo:b.invNo||'',loc:b.loc||'',isbn:b.isbn||'',tot:o.tot,lent:o.lent,exp:Math.max(0,o.tot-o.lent),found:+(inv.found||{})[b.id]||0};
+    if(c.act.length>1){const fc=((inv.fc||{})[b.id]||[]).filter(i=>c.act.includes(i)&&!c.lent.has(i));r.fx=+(inv.fx||{})[b.id]||0;r.found=fc.length+r.fx;
+      r.cps=c.act.map(i=>({i,l:cpLabel(b,i,c.max),lent:c.lent.has(i),ok:fc.includes(i)}));r.cpm=r.cps.filter(x=>!x.lent&&!x.ok).map(x=>x.i)}
+    return r});
 }
 function renderInv(){
   const inv=curInv(),top=$('#invTop'),list=$('#invList'),hist=$('#invHist');
@@ -1139,16 +1249,20 @@ function renderInv(){
     <div class="btns"><button class="btn pri" id="invScan">Skanuj kody</button><button class="btn" id="invFinish">Zakończ i pokaż protokół</button><button class="btn del" id="invCancel">Przerwij</button></div>
     <p class="note">Wynik zapisuje się na bieżąco — możesz zamknąć aplikację i wrócić później.</p></div>`;
   const q=$('#invQ').value.toLowerCase().trim();
-  const r=rows.filter(x=>!q||[x.title,x.system,x.invNo,x.isbn,x.loc].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.loc||'~').localeCompare(b.loc||'~','pl')||a.title.localeCompare(b.title,'pl'));
+  const r=rows.filter(x=>!q||[x.title,x.system,x.invNo,...(x.cps||[]).map(c=>c.l),x.isbn,x.loc].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.loc||'~').localeCompare(b.loc||'~','pl')||a.title.localeCompare(b.title,'pl'));
   const g=new Map();r.forEach(x=>{const k=x.loc||'Bez lokalizacji';if(!g.has(k))g.set(k,[]);g.get(k).push(x)});
   list.innerHTML=r.length?[...g].map(([k,a])=>`<section class="group"><h2>${esc(k)}<span>${a.length}</span></h2>${a.map(x=>{
     const cls=x.found===x.exp?'ok':x.found>x.exp?'over':x.found>0?'part':'';
-    return`<div class="invrow ${cls}"><div class="ii"><b>${esc(x.title)}</b><span>${esc(x.system)}${x.invNo?' · nr inw. '+esc(x.invNo):''}</span><span>powinno być: <b style="display:inline">${x.exp}</b>${x.lent?` (${x.lent} wypożycz.)`:''}</span></div>
-      <div class="stepper"><button type="button" data-dec="${esc(x.id)}" aria-label="Mniej">−</button><b>${x.found}<small>z ${x.exp}</small></b><button type="button" data-inc="${esc(x.id)}" aria-label="Więcej">+</button></div></div>`}).join('')}</section>`).join('')
+    const cpg=x.cps?`<div class="cpgrid">${x.cps.map(c=>`<button type="button" class="cpb ${c.ok?'on':''} ${c.lent?'lent':''}" data-cpt="${esc(x.id)}" data-cpi="${c.i}" ${c.lent?'disabled':''} aria-pressed="${c.ok}">${c.ok?'✓ ':''}${x.invNo?'.'+c.i:'egz. '+c.i}${c.lent?' · wypoż.':''}</button>`).join('')}${x.fx?`<button type="button" class="cpb fx" data-fxd="${esc(x.id)}">nadwyżka ${x.fx} ✕</button>`:''}<button type="button" class="cpb add" data-fx="${esc(x.id)}">+ nadwyżka</button></div>`:'';
+    return`<div class="invrow ${cls}"><div class="ii"><b>${esc(x.title)}</b><span>${esc(x.system)}${x.invNo?' · nr inw. '+esc(x.invNo):''}</span><span>powinno być: <b style="display:inline">${x.exp}</b>${x.lent?` (${x.lent} wypożycz.)`:''}${x.cps?` · znaleziono <b style="display:inline">${x.found}</b>`:''}</span>${cpg}</div>
+      ${x.cps?'':`<div class="stepper"><button type="button" data-dec="${esc(x.id)}" aria-label="Mniej">−</button><b>${x.found}<small>z ${x.exp}</small></b><button type="button" data-inc="${esc(x.id)}" aria-label="Więcej">+</button></div>`}</div>`}).join('')}</section>`).join('')
     +(unk?`<div class="card"><h4>Nieznane kody (nadwyżki)</h4><ul class="hist">${inv.unknown.map((c,i)=>`<li><span class="hl">${esc(c)}</span><button type="button" class="btn small" data-unk="${i}">Usuń</button></li>`).join('')}</ul></div>`:'')
     :`<div class="empty"><b>Nic nie pasuje</b></div>`;
 }
 $('#invQ').oninput=()=>renderInv();
+function toggleCp(id,i){const inv=curInv();if(!inv)return;inv.fc=Object.assign({},inv.fc);const a=new Set(inv.fc[id]||[]);if(a.has(i))a.delete(i);else a.add(i);
+  if(a.size)inv.fc[id]=[...a].sort((x,y)=>x-y);else delete inv.fc[id];save('invs');renderInv()}
+function setFx(id,n){const inv=curInv();if(!inv)return;inv.fx=Object.assign({},inv.fx);if(n>0)inv.fx[id]=n;else delete inv.fx[id];save('invs');renderInv()}
 function setFound(id,n){const inv=curInv();if(!inv)return;inv.found=Object.assign({},inv.found);if(n>0)inv.found[id]=n;else delete inv.found[id];save('invs');renderInv()}
 async function openInvStart(){
   const last=invs.filter(i=>i.who).sort((a,b)=>b.added-a.added)[0];
@@ -1174,6 +1288,9 @@ $('#vInv').addEventListener('click',e=>{
   else if(t.id==='invFinish')finishInv();
   else if(t.id==='invCancel')confirmBox('Przerwać inwentaryzację? Dotychczasowe zaznaczenia zostaną usunięte, a numer zostanie zwolniony.',()=>{const i=curInv();invs=invs.filter(x=>x!==i);save('invs');renderInv();toast('Przerwano')},'Przerwij');
   else if(t.dataset.inc&&inv)setFound(t.dataset.inc,(+inv.found[t.dataset.inc]||0)+1);
+  else if(t.dataset.cpt&&inv)toggleCp(t.dataset.cpt,+t.dataset.cpi);
+  else if(t.dataset.fx&&inv)setFx(t.dataset.fx,(+(inv.fx||{})[t.dataset.fx]||0)+1);
+  else if(t.dataset.fxd&&inv)setFx(t.dataset.fxd,(+(inv.fx||{})[t.dataset.fxd]||0)-1);
   else if(t.dataset.dec&&inv)setFound(t.dataset.dec,Math.max(0,(+inv.found[t.dataset.dec]||0)-1));
   else if(t.dataset.unk&&inv){inv.unknown=inv.unknown.filter((_,i)=>i!==+t.dataset.unk);save('invs');renderInv()}
   else if(t.dataset.rep)showReport(t.dataset.rep);
@@ -1182,6 +1299,10 @@ function invScanned(n){
   const inv=curInv();if(!inv)return'Inwentaryzacja nie jest otwarta.';
   const b=findByIsbn(n);
   if(!b){inv.unknown=[...(inv.unknown||[]),n];save('invs');renderInv();return`⚠ Nieznany kod ${n} — zapisano jako nadwyżkę`}
+  const row=invRows(inv).find(x=>x.id===b.id);
+  if(row&&row.cps){const nx=row.cps.find(c=>!c.lent&&!c.ok);
+    if(nx){toggleCp(b.id,nx.i);return`✓ ${b.title}: ${nx.l||'egz. '+nx.i} (${row.found+1} z ${row.exp})`}
+    setFx(b.id,(row.fx||0)+1);return`⚠ ${b.title}: wszystkie egzemplarze już odhaczone — zapisano nadwyżkę`}
   const f=(+inv.found[b.id]||0)+1;setFound(b.id,f);const o=stockOf(b.id),exp=Math.max(0,o.tot-o.lent);
   return f>exp?`⚠ ${b.title}: ${f} z ${exp} — więcej niż powinno być`:`✓ ${b.title}: ${f} z ${exp}`;
 }
@@ -1191,9 +1312,9 @@ function finishInv(){
   confirmBox(miss?`Zakończyć? ${miss} ${pozycji(miss)} ma mniej egzemplarzy niż powinno — trafią do protokołu jako braki.`:'Zakończyć inwentaryzację i sporządzić protokół?',()=>{
     /* lista wypożyczonych w chwili zakończenia — zapisana na stałe w protokole */
     const lent=loans.filter(l=>!l.ret).map(l=>{const b=bookById(l.bookId)||{},p=personById(l.personId);
-      return{bookId:l.bookId,title:b.title||'',system:b.id?dispPrim(b):'',invNo:b.invNo||'',person:personName(l),kind:p?p.kind:'',date:l.date,due:l.due}})
+      return{bookId:l.bookId,title:b.title||'',system:b.id?dispPrim(b):'',invNo:loanNo(l),person:personName(l),kind:p?p.kind:'',date:l.date,due:l.due}})
       .sort((a,b)=>a.title.localeCompare(b.title,'pl')||a.due.localeCompare(b.due));
-    inv.status='done';inv.done=today();inv.report={rows,unknown:[...(inv.unknown||[])],lent};inv.notes=inv.notes||{};inv.settled=inv.settled||{};
+    inv.status='done';inv.done=today();inv.report={rows:rows.map(({cps,...x})=>x),unknown:[...(inv.unknown||[])],lent};inv.notes=inv.notes||{};inv.settled=inv.settled||{};
     save('invs');renderInv();showReport(inv.id);
   },'Zakończ');
 }
@@ -1212,7 +1333,7 @@ function renderReport(){
   const i=repInv();if(!i)return;
   const r=i.report.rows,u=i.report.unknown||[],lent=i.report.lent,s=repSum(i),notes=i.notes||{},sett=i.settled||{};
   const miss=r.filter(x=>x.found<x.exp),extra=r.filter(x=>x.found>x.exp),ok=r.filter(x=>x.found===x.exp);
-  const sub=x=>`${esc(x.system)}${x.invNo?' · nr inw. '+esc(x.invNo):''}${x.loc?' · '+esc(x.loc):''} · powinno być ${x.exp}, znaleziono ${x.found}`;
+  const sub=x=>`${esc(x.system)}${x.invNo?' · nr inw. '+esc(x.invNo):''}${x.loc?' · '+esc(x.loc):''} · powinno być ${x.exp}, znaleziono ${x.found}${x.cpm&&x.cpm.length&&x.found<x.exp?` · <b>brak: ${esc(cpShort(x,x.cpm))}</b>`:''}`;
   $('#repTitle').textContent=i.no||'Protokół inwentaryzacji';
   $('#repBody').innerHTML=`
     <div class="grid" style="margin-bottom:12px">
@@ -1227,7 +1348,7 @@ function renderReport(){
       ${sett.out?`<p class="note" style="color:var(--ok)">✓ Braki odpisane ze stanu ${dpl(sett.out)}.</p>`:`<div class="btns" style="margin-top:8px"><button type="button" class="btn" id="repOut">Odpisz braki ze stanu</button></div>`}`:''}
     ${extra.length?`<h4 class="month">Nadwyżki</h4><ul class="hist">${extra.map(x=>`<li><span class="hl"><b>${esc(x.title)}</b><small>${sub(x)}</small></span><span class="qty plus">+${x.found-x.exp}</span></li>`).join('')}</ul>
       ${sett.in?`<p class="note" style="color:var(--ok)">✓ Nadwyżki przyjęte na stan ${dpl(sett.in)}.</p>`:`<div class="btns" style="margin-top:8px"><button type="button" class="btn" id="repIn">Przyjmij nadwyżki na stan</button></div>`}`:''}
-    ${u.length?`<h4 class="month">Nieznane kody</h4><ul class="hist">${u.map(c=>{const b=findByIsbn(c);return`<li><span class="hl">${esc(c)}<small>${b?'✓ już w magazynie: '+esc(b.title):'kod nie pasuje do żadnego podręcznika w magazynie'}</small></span>${b?'':`<button type="button" class="btn small" data-addcode="${esc(c)}">Dodaj do magazynu</button>`}</li>`}).join('')}</ul>`:''}
+    ${u.length?`<h4 class="month">Nieznane kody</h4><ul class="hist">${u.map(c=>{const b=findByIsbn(c);return`<li><span class="hl">${esc(c)}<small>${b?'✓ już w magazynie: '+esc(b.title):'kod nie pasuje do żadnej pozycji w tym zbiorze'}</small></span>${b?'':`<button type="button" class="btn small" data-addcode="${esc(c)}">Dodaj do magazynu</button>`}</li>`}).join('')}</ul>`:''}
     <h4 class="month">Wypożyczone w dniu inwentaryzacji<span>${lent?lent.length:'—'}</span></h4>
     ${!lent?`<p class="note">Ta inwentaryzacja została zrobiona w wersji 1.0.0, która nie zapisywała listy wypożyczonych.</p>`:lent.length?`<ul class="hist">${lent.map(l=>`<li><span class="hl"><b>${esc(l.title)}</b><small>${l.invNo?'nr inw. '+esc(l.invNo)+' · ':''}${esc(l.person)} · od ${dpl(l.date)} · termin ${dpl(l.due)}${l.due<i.done?' · <span class="red">po terminie</span>':''}</small></span></li>`).join('')}</ul>`:'<p class="note">Żaden egzemplarz nie był wypożyczony.</p>'}
     ${ok.length?`<details class="zg"><summary>Zgodne: ${ok.length} ${pozycji(ok.length)} (pokaż)</summary><ul class="hist">${ok.map(x=>`<li><span class="hl">${esc(x.title)}<small>${x.found} ${egz(x.found)}</small></span></li>`).join('')}</ul></details>`:''}`;
@@ -1246,12 +1367,14 @@ $('#repBody').addEventListener('click',e=>{
 function settleOut(i){
   const m=stockMap(),plan=[];let short=0;
   i.report.rows.filter(x=>x.found<x.exp).forEach(x=>{const o=m.get(x.id);if(!o){short+=x.exp-x.found;return}
+    if(x.cpm&&x.cpm.length){const c=copiesOf(x.id),cp=x.cpm.filter(i=>c.act.includes(i)&&!c.lent.has(i)).slice(0,x.exp-x.found);
+      if(cp.length<x.exp-x.found)short+=x.exp-x.found-cp.length;if(cp.length)plan.push([x,cp.length,cp]);return}
     const n=Math.min(x.exp-x.found,o.tot-o.lent);if(n<x.exp-x.found)short+=x.exp-x.found-n;if(n>0)plan.push([x,n])});
   const total=plan.reduce((s,p)=>s+p[1],0);
   if(!total){toast('Nie ma czego odpisać — stan już się zmienił od inwentaryzacji.');return}
   confirmBox(`Odpisać ze stanu ${total} ${egz(total)} (${plan.length} ${pozycji(plan.length)}) z notatką „wg inwentaryzacji ${i.no}”?${short?` ${short} ${egz(short)} nie da się odpisać, bo stan zmienił się od inwentaryzacji.`:''}`,()=>{
     const before=[...moves],d=today();
-    plan.forEach(([x,n])=>{const note=(i.notes||{})[x.id];moves.push({id:nid(),bookId:x.id,kind:'out',qty:-n,date:d,note:`wg inwentaryzacji ${i.no}${note?' — '+note:''}`,added:Date.now()})});
+    plan.forEach(([x,n,cp])=>{const note=(i.notes||{})[x.id],mv={id:nid(),bookId:x.id,kind:'out',qty:-n,date:d,note:`wg inwentaryzacji ${i.no}${note?' — '+note:''}`,added:Date.now()};if(cp)mv.cp=cp;moves.push(mv)});
     i.settled=Object.assign({},i.settled,{out:d});save('moves','invs');refresh();renderReport();
     showUndo(`Odpisano ${total} ${egz(total)}`,()=>{moves=before;i.settled=Object.assign({},i.settled);delete i.settled.out;save('moves','invs');refresh();renderReport()});
   },'Odpisz');
@@ -1298,7 +1421,7 @@ function protocolHtml(i){
   </tbody></table>
   <h2>2. Braki</h2>
   ${miss.length?grid([LP,['Tytuł',22],[PL,11],['Nr inw.',12],['Lokalizacja',9.5],['Powinno być',7,'n'],['Znale&shy;ziono',7,'n'],['Brak',6,'n'],['Wyjaśnienie',21.5]],
-    miss.map((x,n)=>[n+1,esc(x.title),esc(x.system),esc(x.invNo),esc(x.loc),x.exp,x.found,x.exp-x.found,esc(notes[x.id]||'')])):'<p>Brak braków.</p>'}
+    miss.map((x,n)=>[n+1,esc(x.title),esc(x.system),esc(x.cpm&&x.cpm.length?cpShort(x,x.cpm):x.invNo),esc(x.loc),x.exp,x.found,x.exp-x.found,esc(notes[x.id]||'')])):'<p>Brak braków.</p>'}
   ${miss.length&&sett.out?`<p class="pset">Braki odpisano ze stanu dnia ${dpl(sett.out)}.</p>`:''}
   <h2>3. Nadwyżki</h2>
   ${extra.length||u.length?grid([LP,['Tytuł',30],[PL,13],['Nr inw.',13],['Lokalizacja',11],['Powinno być',9.5,'n'],['Znale&shy;ziono',9.5,'n'],['Nadwyżka',10,'n']],
@@ -1325,8 +1448,8 @@ $('#repCsv').onclick=()=>{
   const i=repInv();if(!i)return;const s=repSum(i),notes=i.notes||{},lent=i.report.lent;
   const rows=[['Protokół z inwentaryzacji',i.no],['Data rozpoczęcia',dpl(i.date)],['Data zakończenia',dpl(i.done)],['Przeprowadził(a)',i.who||''],['Zakres','cały magazyn'],
     ['Na stanie (egz.)',s.tot],['Wypożyczone (egz.)',s.lent],['Znaleziono na miejscu (egz.)',s.found],['Braki (egz.)',s.missN],['Nadwyżki (egz.)',s.extraN],[],
-    ['Tytuł','System','Nr inwentarzowy','Lokalizacja','ISBN','Egzemplarzy razem','Wypożyczone','Powinno być na miejscu','Znaleziono','Różnica','Wynik','Wyjaśnienie'],
-    ...[...i.report.rows].sort((a,b)=>a.title.localeCompare(b.title,'pl')).map(x=>[x.title,x.system,x.invNo,x.loc,x.isbn,x.tot,x.lent,x.exp,x.found,x.found-x.exp,x.found===x.exp?'zgodne':x.found<x.exp?'brak':'nadwyżka',notes[x.id]||'']),
+    ['Tytuł','System','Nr inwentarzowy','Lokalizacja','ISBN','Egzemplarzy razem','Wypożyczone','Powinno być na miejscu','Znaleziono','Różnica','Wynik','Wyjaśnienie','Brakujące egzemplarze'],
+    ...[...i.report.rows].sort((a,b)=>a.title.localeCompare(b.title,'pl')).map(x=>[x.title,x.system,x.invNo,x.loc,x.isbn,x.tot,x.lent,x.exp,x.found,x.found-x.exp,x.found===x.exp?'zgodne':x.found<x.exp?'brak':'nadwyżka',notes[x.id]||'',x.cpm&&x.cpm.length&&x.found<x.exp?cpShort(x,x.cpm):'']),
     ...(i.report.unknown||[]).map(c=>['(nieznany kod)','','','',c,'','','',1,1,'nadwyżka',''])];
   if(lent){rows.push([],['Wypożyczone w dniu inwentaryzacji'],['Tytuł','Nr inwentarzowy','Wypożyczający','Rodzaj','Wydano','Termin zwrotu','Uwagi']);
     lent.forEach(l=>rows.push([l.title,l.invNo,l.person,l.kind==='student'?'student':l.kind?'współpracownik':'',dpl(l.date),dpl(l.due),l.due<i.done?'po terminie':'']))}
@@ -1398,8 +1521,37 @@ $('#bkLater').onclick=()=>{bk.snooze=Date.now()+2*DAY;DB.setK('bk',bk);updBk();t
 $('#menuBtn').onclick=()=>{
   const m=stockMap();let tot=0,lent=0;m.forEach(o=>{tot+=o.tot;lent+=o.lent});
   $('#stats').innerHTML=`<div class="stat"><b>${books.length}</b><span>${tytulow(books.length)}</span></div><div class="stat"><b>${tot}</b><span>${egz(tot)}</span></div><div class="stat"><b>${lent}</b><span>wypożyczonych</span></div>`;
-  $('#copybox').style.display='none';updBk();open('#menuSheet');
+  $('#copybox').style.display='none';updBk();updNumUndo();open('#menuSheet');
 };
+/* 2.1.0: nadanie numerów inwentarzowych pozycjom bez numeru (w bieżącym zbiorze) */
+async function updNumUndo(){const x=await DB.getK('lastnum');$('#numUndo').hidden=!(x&&x.set&&x.set.length)}
+$('#numGo').onclick=()=>{
+  const todo=books.filter(b=>!String(b.invNo||'').trim()).sort((a,b)=>(+a.added||0)-(+b.added||0));
+  if(!todo.length){toast(`Wszystkie pozycje w zbiorze „${Z().name}” mają już numer`);return}
+  const first=nextInvBase(),last=INV_BASE(ZB)+String(+first.slice(INV_BASE(ZB).length)+todo.length-1).padStart(4,'0');
+  confirmBox(`Nadać numery inwentarzowe: ${todo.length} ${pozycji(todo.length)} bez numeru w zbiorze „${Z().name}”? Numery od ${first}${todo.length>1?' do '+last:''}, w kolejności dodania. Pozycje, które mają numer, zostaną bez zmian. Przed zmianą zapiszę kopię danych.`,()=>{
+    DB.setK('prenum210',payload());const set=[];
+    todo.forEach(b=>{b.invNo=nextInvBase();set.push([b.id,b.invNo])});
+    save('books');DB.setK('lastnum',{zb:ZB,set,at:Date.now()});updNumUndo();close($('#menuSheet'));refresh();
+    toast(`Nadano ${set.length} ${pl3(set.length,'numer','numery','numerów')}: ${set[0][1]}${set.length>1?' – '+set[set.length-1][1]:''}`);
+    showUndo(`Nadano ${set.length} ${pl3(set.length,'numer','numery','numerów')}`,()=>undoNum(true));
+  },'Nadaj');
+};
+async function undoNum(quiet){const x=await DB.getK('lastnum');if(!x)return;let n=0;
+  x.set.forEach(([id,no])=>{const b=ALL.books.find(y=>y.id===id);if(b&&b.invNo===no){b.invNo='';n++}});
+  refreshViews();save('books');DB.setK('lastnum',null);updNumUndo();refresh();if(!quiet)toast(`Cofnięto: ${n} ${pl3(n,'numer','numery','numerów')}`)}
+$('#numUndo').onclick=()=>confirmBox('Usunąć numery nadane ostatnio przyciskiem „Nadaj brakujące numery inwentarzowe”? Numery, które potem zmieniłeś ręcznie, zostaną.',()=>{close($('#menuSheet'));undoNum(false)},'Cofnij');
+/* 2.1.0: ten sam numer na dwóch pozycjach (np. dodane bez internetu na dwóch urządzeniach) */
+const dupAsked=new Set();
+function checkDupNos(){
+  for(const z of ZB_ORDER){const seen=new Map();
+    for(const b of ALL.books.filter(b=>zbOf(b)===z&&String(b.invNo||'').trim()).sort((a,b)=>(+a.added||0)-(+b.added||0))){
+      const k=b.invNo.trim().toLowerCase();
+      if(seen.has(k)&&!dupAsked.has(b.id)){const a=seen.get(k),nn=nextInvBase(z);dupAsked.add(b.id);
+        confirmBox(`Dwie pozycje mają ten sam numer inwentarzowy ${b.invNo}: „${a.title}” i „${b.title}” (dodana później). Nadać „${b.title}” nowy numer ${nn}? Jeśli stary numer jest już naklejony, wybierz „Anuluj” i popraw numer ręcznie.`,
+          ()=>{b.invNo=nn;refreshViews();save('books');refresh();toast('Nowy numer: '+nn);setTimeout(checkDupNos,400)},'Zmień numer');return}
+      if(!seen.has(k))seen.set(k,b)}}
+}
 async function deliver(name,text,mime){
   if(NATIVE){try{await writeDoc('eksport/'+name,text);toast('Zapisano w: Dokumenty/'+DIR+'/eksport/'+name);return true}catch(e){toast('Nie udało się zapisać pliku: '+(e.message||e))}return false}
   const blob=new Blob([text],{type:mime}),file=new File([blob],name,{type:mime});
@@ -1412,10 +1564,10 @@ const csvq=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 const csv=(H,rows)=>'﻿'+[H.map(csvq).join(';'),...rows.map(r=>r.map(csvq).join(';'))].join('\r\n');
 $('#expJson').onclick=doBackup;
 $('#expCsv').onclick=()=>{const m=stockMap();
-  deliver(`stan-${Z().file}-${stamp()}.csv`,csv(['Tytuł',Z().primL,'Edycja','Typ','Wydawca','Format','Język','Rok','ISBN / kod kreskowy','Nr inwentarzowy','Lokalizacja','Data wprowadzenia','Stan','Egzemplarzy','Wypożyczone','Dostępne','Po terminie','Notatka'],
-    [...books].sort((a,b)=>primKey(a).localeCompare(primKey(b),'pl')||a.title.localeCompare(b.title,'pl')).map(b=>{const o=m.get(b.id);return[b.title,Z().prim==='author'?authorsTxt(b,true):primKey(b),b.edition,b.type,b.publisher,b.format,b.lang,b.year,b.isbn,b.invNo,b.loc,dpl(b.inDate),b.cond,o.tot,o.lent,o.tot-o.lent,o.over,b.note]})),'text/csv')};
+  deliver(`stan-${Z().file}-${stamp()}.csv`,csv(['Tytuł',Z().primL,'Edycja','Typ','Wydawca','Format','Język','Rok','ISBN / kod kreskowy','Nr inwentarzowy','Numery egzemplarzy','Lokalizacja','Data wprowadzenia','Stan','Egzemplarzy','Wypożyczone','Dostępne','Po terminie','Notatka'],
+    [...books].sort((a,b)=>primKey(a).localeCompare(primKey(b),'pl')||a.title.localeCompare(b.title,'pl')).map(b=>{const o=m.get(b.id);return[b.title,Z().prim==='author'?authorsTxt(b,true):primKey(b),b.edition,b.type,b.publisher,b.format,b.lang,b.year,b.isbn,b.invNo,copiesOf(b.id).max>1?cpLabels(b).join(', '):'',b.loc,dpl(b.inDate),b.cond,o.tot,o.lent,o.tot-o.lent,o.over,b.note]})),'text/csv')};
 $('#expLoansCsv').onclick=()=>deliver(`wypozyczenia-${Z().file}-${stamp()}.csv`,csv(['Tytuł',Z().primL,'Nr inwentarzowy','Osoba','Rodzaj','E-mail','Telefon','Data wydania','Termin zwrotu','Data zwrotu','Status','Notatka'],
-  [...loans].sort((a,b)=>a.date.localeCompare(b.date)).map(l=>{const b=bookById(l.bookId)||{},p=personById(l.personId)||{};return[b.title,b.id?dispPrim(b):'',b.invNo,personName(l),KIND[p.kind]||'',p.email,p.phone,dpl(l.date),dpl(l.due),dpl(l.ret),l.ret?'zwrócone':isOver(l)?'po terminie':'wypożyczone',l.note]})),'text/csv');
+  [...loans].sort((a,b)=>a.date.localeCompare(b.date)).map(l=>{const b=bookById(l.bookId)||{},p=personById(l.personId)||{};return[b.title,b.id?dispPrim(b):'',loanNo(l),personName(l),KIND[p.kind]||'',p.email,p.phone,dpl(l.date),dpl(l.due),dpl(l.ret),l.ret?'zwrócone':isOver(l)?'po terminie':'wypożyczone',l.note]})),'text/csv');
 $('#expPeopleCsv').onclick=()=>deliver(`osoby-${stamp()}.csv`,csv(['Imię i nazwisko','Rodzaj','E-mail','Telefon','Wypożyczone teraz','Po terminie','Wszystkich wypożyczeń'],
   [...people].sort((a,b)=>a.name.localeCompare(b.name,'pl')).map(p=>{const a=ALL.loans.filter(l=>l.personId===p.id);return[p.name,KIND[p.kind],p.email,p.phone,a.filter(l=>!l.ret).length,a.filter(isOver).length,a.length]})),'text/csv');
 
@@ -1831,7 +1983,7 @@ async function doSync(manual){
       const localNow={books:ALL.books,moves:ALL.moves,loans:ALL.loans,people,invs:ALL.invs,tomb};
       if(canon(localNow)!==canon(merged)){
         KINDS.forEach(k=>{setArr(k,merged[k]);DB.setK(k,merged[k])});tomb=merged.tomb;DB.setK('tomb',tomb);
-        initTrack();refresh();scheduleAutosave();setTimeout(()=>{migrateInvNos();if(migrateTypes())refresh()},0);
+        initTrack();refresh();scheduleAutosave();setTimeout(()=>{migrateInvNos();if(migrateTypes())refresh();if(fillCopies()){refreshViews();save('moves','loans');refresh()}checkDupNos()},0);
       }
       if(rem.data&&!old.data&&canon(R)===canon(merged))break;
       const body={message:`Magazyn: synchronizacja z urządzenia (${/Android|iPhone|Mobile/i.test(navigator.userAgent)?'telefon':'komputer'})`,content:toB64(JSON.stringify(merged))};
@@ -1934,10 +2086,12 @@ document.querySelectorAll('.sheet').forEach(sh=>new MutationObserver(()=>{if(!sh
   bk=Object.assign({last:0,since:0,count:0,snooze:0},(await DB.getK('bk'))||{});bkReady=true;
   const t=(await DB.getK('tomb'))||{};KINDS.forEach(k=>tomb[k]=t[k]||{});
   sync=Object.assign(sync,(await DB.getK('sync'))||{});
-  initTrack();migrateInvNos();migrateTypes();await cleanupTest133();await migrateAuthors201();
+  initTrack();const cp210=await DB.getK('cp210');if(!cp210&&ALL.moves.length)DB.setK('precp210',payload());
+  migrateInvNos();migrateTypes();await cleanupTest133();await migrateAuthors201();
+  if(fillCopies()){refreshViews();save('moves','loans')}if(!cp210)DB.setK('cp210',Date.now());
   {const z=await DB.getK('zb');if(z&&ZBIORY[z]&&z!==ZB){ZB=z;refreshViews()}$('#fSort').querySelector('[value=sys]').textContent=Z().primSort}
   fst.sort=(await DB.getK('sort'))||'sys';if(!$('#fSort').querySelector(`option[value="${fst.sort}"]`))fst.sort='sys';$('#fSort').value=fst.sort;
-  setView('stock');refresh();updBk();updSync();nativeStart();
+  setView('stock');refresh();updBk();updSync();nativeStart();setTimeout(checkDupNos,800);
   if(sync.repo&&sync.token)doSync(false);
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   try{if(!NATIVE&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})}catch(e){}

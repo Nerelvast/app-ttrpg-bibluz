@@ -1,6 +1,6 @@
 // Magazyn TTRPG-UZ — tryb offline. Osobna pamięć (nie miesza się z Biblioteką TTRPG).
 // Online: pobiera najnowszą wersję i odświeża kopię. Offline: używa zapisanej kopii.
-const CACHE = 'magazyn-uz-v10';
+const CACHE = 'magazyn-uz-v11';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'zxing.min.js'];
 
 self.addEventListener('install', e => {
