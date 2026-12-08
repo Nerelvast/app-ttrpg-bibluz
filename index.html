@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UZ-ZLiKP</title>
 <meta name="theme-color" content="#0b4f5a">
-<meta name="app-version" content="2.0.0">
+<meta name="app-version" content="2.0.1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="UZ-ZLiKP">
@@ -39,6 +39,9 @@ h1{font:700 22px/1.1 Georgia,"Times New Roman",serif;margin:0;letter-spacing:.2p
 .zbopt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer}
 .zbopt.on{border-color:var(--wine2);box-shadow:inset 4px 0 0 var(--wine2)}
 .zbopt .av{width:42px;height:42px;font-size:15px}
+.arow{display:flex;gap:6px;margin-bottom:6px}
+.arow input{flex:1 1 50%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--field);padding:8px 10px;font-size:16px}
+.arow button{flex:none;width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
 .tag.zb{background:var(--wine2);border-color:var(--wine2);color:#fff;font-weight:600}
 h1 small{display:block;font:13px/1.3 system-ui,sans-serif;opacity:.85;margin-top:3px}
 .icon{width:44px;height:44px;border:0;border-radius:12px;background:#ffffff1f;color:#fff;display:grid;place-items:center;cursor:pointer}
@@ -337,7 +340,10 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <div id="bkInfo"></div>
     <div class="grid" style="margin-top:14px">
       <div class="full"><label for="title">Tytuł *</label><input id="title" required></div>
-      <div class="full" data-zb="ks"><label for="author">Autor</label><input id="author" placeholder="np. Andrzej Sapkowski"></div>
+      <div class="full" data-zb="ks"><label>Autorzy</label><input type="hidden" id="author">
+        <div id="authRows"></div>
+        <button type="button" class="btn small" id="authAdd" style="margin-top:6px">+ Dodaj autora</button>
+        <datalist id="authList"></datalist></div>
       <div data-zb="ttrpg"><label for="system">System *</label><input id="system" required placeholder="np. D&D, Warhammer"></div>
       <div data-zb="ttrpg"><label for="edition">Edycja</label><input id="edition" placeholder="np. 5e, 4. ed."></div>
       <div><label for="type">Typ</label><select id="type"></select></div>
@@ -520,7 +526,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <button class="btn" id="expLoansCsv">Eksportuj wypożyczenia bieżącego zbioru (.csv)</button>
     <button class="btn" id="expPeopleCsv">Eksportuj osoby do Excela (.csv)</button>
     <textarea id="copybox" readonly></textarea>
-    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.0.0</p>
+    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.0.1</p>
     <p class="note" id="saveNote">Wszystko jest zapisane tylko na tym urządzeniu. Rób kopię zapasową co jakiś czas.</p>
   </div>
 </div>
@@ -569,7 +575,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
 
 <script>
 {
-const APP='magazyn-ttrpg-uz',VER='2.0.0';
+const APP='magazyn-ttrpg-uz',VER='2.0.1';
 const TYPES=['Podręcznik główny','Podręcznik gracza','Setting / świat','Scenariusze','Zestaw startowy','Startery','Akcesoria','Inne'];
 /* 2.0.0: zbiory — osobne pozycje, ruchy, wypożyczenia i inwentaryzacje; osoby wspólne */
 const ZBIORY={
@@ -629,7 +635,19 @@ const pozycji=n=>pl3(n,'pozycja','pozycje','pozycji');
 
 /* ---------- stan magazynu (wyliczany) ---------- */
 const bookById=id=>books.find(b=>b.id===id)||ALL.books.find(b=>b.id===id);
-const primKey=b=>(ZBIORY[zbOf(b)].prim==='author'?b.author:b.system)||'';
+/* 2.0.1: autorzy — [{l:nazwisko, f:imię}], wyświetlani jako „Nazwisko I.”, rozdzieleni przecinkiem, >3 → „i in.” */
+const initialsOf=f=>String(f||'').split(/[\s.]+/).filter(Boolean).map(t=>t.split('-').filter(Boolean).map(x=>x[0].toLocaleUpperCase('pl')+'.').join('-')).join(' ');
+const fmtA=a=>[a.l,initialsOf(a.f)].filter(Boolean).join(' ');
+function parseAuthorTxt(t){ /* „Nazwisko, Imię” albo „Imię Nazwisko”; kilku autorów rozdzielonych średnikiem */
+  return String(t||'').split(/\s*;\s*/).map(x=>x.trim()).filter(Boolean).map(x=>{
+    if(x.includes(','))return{l:x.split(',')[0].trim(),f:x.split(',').slice(1).join(',').trim()};
+    const w=x.split(/\s+/);return w.length<2?{l:x,f:''}:{l:w.pop(),f:w.join(' ')}});
+}
+function authorsOf(b){if(Array.isArray(b.authors)&&b.authors.length)return b.authors;return b.author?parseAuthorTxt(b.author):[]}
+function authorsTxt(b,all){const a=authorsOf(b).map(fmtA).filter(Boolean);return all||a.length<=3?a.join(', '):a.slice(0,3).join(', ')+' i in.'}
+const primKey=b=>(ZBIORY[zbOf(b)].prim==='author'?(authorsOf(b)[0]?fmtA(authorsOf(b)[0]):''):b.system)||'';
+const dispPrim=b=>ZBIORY[zbOf(b)].prim==='author'?authorsTxt(b):(b.system||'');
+const primMatch=(b,v)=>ZBIORY[zbOf(b)].prim==='author'?authorsOf(b).some(a=>fmtA(a)===v):(b.system||'').trim()===v;
 const personById=id=>people.find(p=>p.id===id);
 const isOver=l=>!l.ret&&isDate(l.due)&&l.due<today();
 function stockMap(){
@@ -705,7 +723,7 @@ function switchZb(z,quiet){
   $('#fSort').querySelector('[value=sys]').textContent=Z().primSort;
   setView(view==='people'?'people':view);refresh();if(!quiet)toast('Zbiór: '+Z().name);
 }
-function fillFilters(){opts($('#fSys'),[...new Set(books.map(primKey).map(x=>x.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pl')),Z().primAll);opts($('#fLoc'),uniq('loc'),'Każde miejsce');fst.sys=$('#fSys').value;fst.loc=$('#fLoc').value}
+function fillFilters(){opts($('#fSys'),[...new Set(Z().prim==='author'?books.flatMap(b=>authorsOf(b).map(fmtA)):books.map(primKey).map(x=>x.trim()))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'pl')),Z().primAll);opts($('#fLoc'),uniq('loc'),'Każde miejsce');fst.sys=$('#fSys').value;fst.loc=$('#fLoc').value}
 $('#fSys').onchange=e=>{fst.sys=e.target.value;renderStock()};
 $('#fLoc').onchange=e=>{fst.loc=e.target.value;renderStock()};
 $('#fSort').onchange=e=>{fst.sort=e.target.value;DB.setK('sort',fst.sort);renderStock()};
@@ -727,8 +745,8 @@ function renderStock(){
   const m=stockMap(),q=st.stock.q.toLowerCase().trim(),t=st.stock.t,L=$('#list');
   let r=books.filter(b=>{const o=m.get(b.id);
     if(t==='avail'&&o.tot-o.lent<=0)return false;if(t==='lent'&&!o.lent)return false;if(t==='over'&&!o.over)return false;
-    if(fst.sys&&primKey(b).trim()!==fst.sys)return false;if(fst.loc&&b.loc!==fst.loc)return false;
-    return!q||[b.title,b.author,b.system,b.edition,b.publisher,b.isbn,b.invNo,b.loc,b.cond,b.note,...(lentBy.get(b.id)||[]).map(personName)].join(' ').toLowerCase().includes(q)});
+    if(fst.sys&&!primMatch(b,fst.sys))return false;if(fst.loc&&b.loc!==fst.loc)return false;
+    return!q||[b.title,b.author,...authorsOf(b).map(a=>a.f+' '+a.l),b.system,b.edition,b.publisher,b.isbn,b.invNo,b.loc,b.cond,b.note,...(lentBy.get(b.id)||[]).map(personName)].join(' ').toLowerCase().includes(q)});
   const tt=(a,b)=>a.title.localeCompare(b.title,'pl');
   const G=GROUPS[fst.sort];
   if(fst.sort==='title')r.sort(tt);
@@ -739,7 +757,7 @@ function renderStock(){
   if(!books.length){L.innerHTML=`<div class="empty"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M14 30 50 12l36 18v42L50 90 14 72z"/><path d="M14 30l36 18 36-18M50 48v42"/></svg><b>Zbiór „${Z().name}” jest pusty</b>Dodaj pierwszą pozycję przyciskiem „Dodaj” albo zeskanuj kod kreskowy.</div>`;return}
   if(!r.length){L.innerHTML=`<div class="empty"><b>Nic nie pasuje</b>Zmień wyszukiwanie lub filtry.</div>`;return}
   const card=b=>{const o=m.get(b.id),a=o.tot-o.lent;
-    const meta=[fst.sort==='sys'?'':primKey(b),b.edition,fst.sort==='type'?'':b.type,fst.sort==='pub'?'':b.publisher,fst.sort==='year'?'':b.year].filter(Boolean).map(esc).join(' · ');
+    const meta=[fst.sort==='sys'&&authorsOf(b).length<2?'':dispPrim(b),b.edition,fst.sort==='type'?'':b.type,fst.sort==='pub'?'':b.publisher,fst.sort==='year'?'':b.year].filter(Boolean).map(esc).join(' · ');
     const tags=`<span class="tag ${a>0?'ok':'zero'}">dostępne ${a} z ${o.tot}</span>`+
       (o.over?`<span class="tag over">${o.over} po terminie</span>`:'')+
       (b.cond?`<span class="tag ${COND_ALERT[b.cond]||''}">${esc(b.cond)}</span>`:'')+
@@ -774,10 +792,24 @@ function applyZbForm(){
 }
 applyZbForm();
 let editId=null;
+function authRow(a){const d=document.createElement('div');d.className='arow';
+  d.innerHTML=`<input class="al" placeholder="Nazwisko" list="authList" autocomplete="off" autocapitalize="words"><input class="af" placeholder="Imię" autocomplete="off" autocapitalize="words"><button type="button" aria-label="Usuń autora">✕</button>`;
+  d.querySelector('.al').value=a?a.l:'';d.querySelector('.af').value=a?a.f:'';$('#authRows').appendChild(d);return d}
+function fillAuthors(list){
+  $('#authRows').innerHTML='';(list.length?list:[null]).forEach(authRow);
+  const known=new Map();ALL.books.forEach(b=>{if(zbOf(b)==='ks')authorsOf(b).forEach(a=>{if(a.l&&!known.has(a.l))known.set(a.l,a.f)})});
+  $('#authList').innerHTML=[...known.keys()].sort((a,b)=>a.localeCompare(b,'pl')).map(l=>`<option value="${esc(l)}">${esc(fmtA({l,f:known.get(l)}))}</option>`).join('');
+  fillAuthors.known=known;
+}
+function readAuthors(){return[...document.querySelectorAll('#authRows .arow')].map(r=>({l:r.querySelector('.al').value.trim().replace(/\s+/g,' '),f:r.querySelector('.af').value.trim().replace(/\s+/g,' ')})).filter(a=>a.l||a.f)}
+$('#authAdd').onclick=()=>authRow(null).querySelector('.al').focus();
+$('#authRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=b.closest('.arow');if(document.querySelectorAll('#authRows .arow').length>1)r.remove();else{r.querySelector('.al').value='';r.querySelector('.af').value=''}});
+$('#authRows').addEventListener('change',e=>{const i=e.target;if(!i.classList.contains('al'))return;const f=i.parentNode.querySelector('.af'),k=fillAuthors.known&&fillAuthors.known.get(i.value.trim());if(k&&!f.value)f.value=k});
 function editBook(b,preset){
   editId=b?b.id:null;applyZbForm();$('#edTitle').textContent=b?Z().Edit:Z().New;$('#delBtn').hidden=!b;
   const d=b||Object.assign({type:Z().types[0],format:'Papier',lang:'polski',[Z().prim]:fst.sys,loc:fst.loc,inDate:today()},preset||{});
   BF.forEach(k=>$('#'+k).value=d[k]??'');
+  fillAuthors(b?authorsOf(b):(fst.sys&&ZB==='ks'?parseAuthorTxt(''):[]));
   $('#copiesWrap').hidden=!!b;$('#copiesNote').hidden=!b;$('#copies').value=1;$('#isbnMsg').textContent='';
   renderBookInfo();open('#bookSheet');
   if(!b)setTimeout(()=>$('#title').focus(),50);
@@ -810,6 +842,7 @@ $('#bkInfo').onclick=e=>{
 };
 $('#form').onsubmit=e=>{
   e.preventDefault();const d={};BF.forEach(k=>d[k]=$('#'+k).value.trim());
+  if(ZB==='ks'){d.authors=readAuthors();d.author=d.authors.map(fmtA).join(', ')}
   if(!d.title||(ZB==='ttrpg'&&!d.system)){toast(ZB==='ttrpg'?'Wpisz tytuł i system':'Wpisz tytuł');return}
   if(d.isbn)d.isbn=normIsbn(d.isbn)||d.isbn;
   if(d.invNo){const o=books.find(b=>b.id!==editId&&(b.invNo||'').toLowerCase()===d.invNo.toLowerCase());if(o){toast(`Ten numer inwentarzowy ma już „${o.title}”`);return}}
@@ -844,7 +877,7 @@ function openMove(m,bookId,kind){
   mvEdit=m?m.id:null;mvBook=bookId;const b=bookById(bookId);if(!b)return;
   const k=m?m.kind:kind;
   $('#mvTitle').textContent=m?(k==='init'?'Wprowadzenie na stan':'Ruch magazynowy'):k==='in'?'Przyjęcie':'Odpis';
-  $('#mvBook').textContent=b.title+(primKey(b)?' · '+primKey(b):'');
+  $('#mvBook').textContent=b.title+(dispPrim(b)?' · '+dispPrim(b):'');
   $('#mv_kind').innerHTML=k==='init'?'<option value="init">Wprowadzenie na stan (+)</option>':'<option value="in">Przyjęcie (+)</option><option value="out">Odpis (−)</option>';
   $('#mv_kind').value=k;$('#mv_kind').disabled=k==='init';
   $('#mv_qty').value=m?Math.abs(m.qty):1;$('#mv_date').value=m?m.date:today();$('#mv_note').value=m?m.note||'':'';
@@ -880,7 +913,7 @@ let lnEdit=null;
 function bookOptions(sel){
   const m=stockMap();
   return`<option value="">— wybierz pozycję —</option>`+[...books].sort((a,b)=>a.title.localeCompare(b.title,'pl')).map(b=>{const o=m.get(b.id),a=o.tot-o.lent+(b.id===sel?1:0);
-    return`<option value="${esc(b.id)}" ${a<1&&b.id!==sel?'disabled':''}>${esc(b.title)}${primKey(b)?' — '+esc(primKey(b)):''}${b.invNo?' · nr '+esc(b.invNo):''} (dostępne ${Math.max(0,o.tot-o.lent)} z ${o.tot})</option>`}).join('');
+    return`<option value="${esc(b.id)}" ${a<1&&b.id!==sel?'disabled':''}>${esc(b.title)}${dispPrim(b)?' — '+esc(dispPrim(b)):''}${b.invNo?' · nr '+esc(b.invNo):''} (dostępne ${Math.max(0,o.tot-o.lent)} z ${o.tot})</option>`}).join('');
 }
 function personOptions(){
   return`<option value="">${people.length?'— wybierz osobę —':'Najpierw dodaj osobę →'}</option>`+[...people].sort((a,b)=>a.name.localeCompare(b.name,'pl')).map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${KIND[p.kind]==='Student'?'student':'współpr.'})</option>`).join('');
@@ -969,7 +1002,7 @@ function loanRow(l,showBook=true){
 function renderLoans(){
   const t=st.loans.t,q=st.loans.q.toLowerCase().trim(),L=$('#lList');
   let r=loans.filter(l=>t==='active'?!l.ret:t==='over'?isOver(l):t==='ret'?!!l.ret:true);
-  if(q)r=r.filter(l=>{const b=bookById(l.bookId),p=personById(l.personId);return[b&&b.title,b&&primKey(b),b&&b.invNo,personName(l),p&&p.email,l.note].join(' ').toLowerCase().includes(q)});
+  if(q)r=r.filter(l=>{const b=bookById(l.bookId),p=personById(l.personId);return[b&&b.title,b&&dispPrim(b),b&&b.author,b&&b.invNo,personName(l),p&&p.email,l.note].join(' ').toLowerCase().includes(q)});
   r.sort((a,b)=>(!a.ret&&!b.ret)?(a.due||'').localeCompare(b.due||''):(!a.ret)?-1:(!b.ret)?1:b.ret.localeCompare(a.ret));
   const ov=loans.filter(isOver).length;
   $('#lSum').innerHTML=loans.length?`${r.length} ${pozycji(r.length)}${ov&&t!=='over'?` · <span class="red">${ov} po terminie</span>`:''}`:'';
@@ -1065,6 +1098,14 @@ async function cleanupTest133(){
   save('loans','moves','invs');DB.setK('clean133',Date.now());
   setTimeout(()=>{refresh();toast(`Usunięto dane testowe: ${oldLoans.length} wypoż., ${oldMoves.length} ruchów`)},300);
 }
+async function migrateAuthors201(){
+  if(await DB.getK('auth201'))return;
+  const todo=ALL.books.filter(b=>zbOf(b)==='ks'&&!Array.isArray(b.authors)&&b.author);
+  if(todo.length){DB.setK('preauth201',payload());
+    todo.forEach(b=>{b.authors=parseAuthorTxt(b.author);b.author=b.authors.map(fmtA).join(', ')});
+    refreshViews();const z=ZB;ZB='ks';refreshViews();save('books');ZB=z;refreshViews()}
+  DB.setK('auth201',Date.now());
+}
 function migrateTypes(){
   let ch=false;ALL.books.forEach(b=>{if(zbOf(b)==='ttrpg'&&TYPE_MAP[b.type]){b.type=TYPE_MAP[b.type];ch=true}});
   if(ch){refreshViews();save('books')}return ch;
@@ -1075,7 +1116,7 @@ function migrateInvNos(){
 }
 function invRows(inv){
   const m=stockMap();
-  return books.map(b=>{const o=m.get(b.id);return{id:b.id,title:b.title,system:primKey(b),invNo:b.invNo||'',loc:b.loc||'',isbn:b.isbn||'',tot:o.tot,lent:o.lent,exp:Math.max(0,o.tot-o.lent),found:+(inv.found||{})[b.id]||0}});
+  return books.map(b=>{const o=m.get(b.id);return{id:b.id,title:b.title,system:dispPrim(b),invNo:b.invNo||'',loc:b.loc||'',isbn:b.isbn||'',tot:o.tot,lent:o.lent,exp:Math.max(0,o.tot-o.lent),found:+(inv.found||{})[b.id]||0}});
 }
 function renderInv(){
   const inv=curInv(),top=$('#invTop'),list=$('#invList'),hist=$('#invHist');
@@ -1150,7 +1191,7 @@ function finishInv(){
   confirmBox(miss?`Zakończyć? ${miss} ${pozycji(miss)} ma mniej egzemplarzy niż powinno — trafią do protokołu jako braki.`:'Zakończyć inwentaryzację i sporządzić protokół?',()=>{
     /* lista wypożyczonych w chwili zakończenia — zapisana na stałe w protokole */
     const lent=loans.filter(l=>!l.ret).map(l=>{const b=bookById(l.bookId)||{},p=personById(l.personId);
-      return{bookId:l.bookId,title:b.title||'',system:b.id?primKey(b):'',invNo:b.invNo||'',person:personName(l),kind:p?p.kind:'',date:l.date,due:l.due}})
+      return{bookId:l.bookId,title:b.title||'',system:b.id?dispPrim(b):'',invNo:b.invNo||'',person:personName(l),kind:p?p.kind:'',date:l.date,due:l.due}})
       .sort((a,b)=>a.title.localeCompare(b.title,'pl')||a.due.localeCompare(b.due));
     inv.status='done';inv.done=today();inv.report={rows,unknown:[...(inv.unknown||[])],lent};inv.notes=inv.notes||{};inv.settled=inv.settled||{};
     save('invs');renderInv();showReport(inv.id);
@@ -1372,9 +1413,9 @@ const csv=(H,rows)=>'﻿'+[H.map(csvq).join(';'),...rows.map(r=>r.map(csvq).join
 $('#expJson').onclick=doBackup;
 $('#expCsv').onclick=()=>{const m=stockMap();
   deliver(`stan-${Z().file}-${stamp()}.csv`,csv(['Tytuł',Z().primL,'Edycja','Typ','Wydawca','Format','Język','Rok','ISBN / kod kreskowy','Nr inwentarzowy','Lokalizacja','Data wprowadzenia','Stan','Egzemplarzy','Wypożyczone','Dostępne','Po terminie','Notatka'],
-    [...books].sort((a,b)=>primKey(a).localeCompare(primKey(b),'pl')||a.title.localeCompare(b.title,'pl')).map(b=>{const o=m.get(b.id);return[b.title,primKey(b),b.edition,b.type,b.publisher,b.format,b.lang,b.year,b.isbn,b.invNo,b.loc,dpl(b.inDate),b.cond,o.tot,o.lent,o.tot-o.lent,o.over,b.note]})),'text/csv')};
+    [...books].sort((a,b)=>primKey(a).localeCompare(primKey(b),'pl')||a.title.localeCompare(b.title,'pl')).map(b=>{const o=m.get(b.id);return[b.title,Z().prim==='author'?authorsTxt(b,true):primKey(b),b.edition,b.type,b.publisher,b.format,b.lang,b.year,b.isbn,b.invNo,b.loc,dpl(b.inDate),b.cond,o.tot,o.lent,o.tot-o.lent,o.over,b.note]})),'text/csv')};
 $('#expLoansCsv').onclick=()=>deliver(`wypozyczenia-${Z().file}-${stamp()}.csv`,csv(['Tytuł',Z().primL,'Nr inwentarzowy','Osoba','Rodzaj','E-mail','Telefon','Data wydania','Termin zwrotu','Data zwrotu','Status','Notatka'],
-  [...loans].sort((a,b)=>a.date.localeCompare(b.date)).map(l=>{const b=bookById(l.bookId)||{},p=personById(l.personId)||{};return[b.title,primKey(b),b.invNo,personName(l),KIND[p.kind]||'',p.email,p.phone,dpl(l.date),dpl(l.due),dpl(l.ret),l.ret?'zwrócone':isOver(l)?'po terminie':'wypożyczone',l.note]})),'text/csv');
+  [...loans].sort((a,b)=>a.date.localeCompare(b.date)).map(l=>{const b=bookById(l.bookId)||{},p=personById(l.personId)||{};return[b.title,b.id?dispPrim(b):'',b.invNo,personName(l),KIND[p.kind]||'',p.email,p.phone,dpl(l.date),dpl(l.due),dpl(l.ret),l.ret?'zwrócone':isOver(l)?'po terminie':'wypożyczone',l.note]})),'text/csv');
 $('#expPeopleCsv').onclick=()=>deliver(`osoby-${stamp()}.csv`,csv(['Imię i nazwisko','Rodzaj','E-mail','Telefon','Wypożyczone teraz','Po terminie','Wszystkich wypożyczeń'],
   [...people].sort((a,b)=>a.name.localeCompare(b.name,'pl')).map(p=>{const a=ALL.loans.filter(l=>l.personId===p.id);return[p.name,KIND[p.kind],p.email,p.phone,a.filter(l=>!l.ret).length,a.filter(isOver).length,a.length]})),'text/csv');
 
@@ -1386,7 +1427,7 @@ function parseBackup(d){
   if(!Array.isArray(d.books))throw new Error('bad');
   const base=r=>Object.assign({id:S(r.id)||nid(),added:+r.added||Date.now(),mod:+r.mod||0},ZBIORY[r.zb]&&r.zb!=='ttrpg'?{zb:r.zb}:{});
   const out={};
-  out.books=d.books.filter(b=>b&&b.title&&(b.system||(b.zb&&b.zb!=='ttrpg'))).map(b=>{const o=base(b);BF.forEach(k=>o[k]=S(b[k]));return o});
+  out.books=d.books.filter(b=>b&&b.title&&(b.system||(b.zb&&b.zb!=='ttrpg'))).map(b=>{const o=base(b);BF.forEach(k=>o[k]=S(b[k]));if(Array.isArray(b.authors)){const a=b.authors.filter(x=>x&&(x.l||x.f)).map(x=>({l:S(x.l).trim(),f:S(x.f).trim()}));if(a.length)o.authors=a}return o});
   out.moves=(Array.isArray(d.moves)?d.moves:[]).filter(m=>m&&m.bookId&&isDate(m.date)&&Number.isFinite(+m.qty)&&+m.qty!==0).map(m=>Object.assign(base(m),{bookId:S(m.bookId),kind:['init','in','out'].includes(m.kind)?m.kind:(+m.qty>0?'in':'out'),qty:Math.trunc(+m.qty),date:m.date,note:S(m.note)}));
   out.loans=(Array.isArray(d.loans)?d.loans:[]).filter(l=>l&&l.bookId&&l.personId&&isDate(l.date)).map(l=>Object.assign(base(l),{bookId:S(l.bookId),personId:S(l.personId),personName:S(l.personName),date:l.date,due:isDate(l.due)?l.due:l.date,ret:isDate(l.ret)?l.ret:'',note:S(l.note)},isDate(l.rem)?{rem:l.rem}:{},Array.isArray(l.ext)&&l.ext.length?{ext:l.ext.filter(x=>x&&isDate(x.to)).map(x=>({d:S(x.d),from:S(x.from),to:x.to}))}:{}));
   out.people=(Array.isArray(d.people)?d.people:[]).filter(p=>p&&p.name).map(p=>Object.assign(base(p),{name:S(p.name).slice(0,120),kind:p.kind==='student'?'student':'staff',email:S(p.email),phone:S(p.phone)}));
@@ -1458,7 +1499,7 @@ const LANGS={polski:'polski',pl:'polski',pol:'polski',angielski:'angielski',en:'
 const CONDS=['Nowy / folia','Bardzo dobry','Dobry','Używany','Uszkodzony','Zniszczony'];
 function csvBook(get,opt){
   const d={};let warn=[];
-  d.title=get('title');d.author=ZB==='ks'?get('author'):'';d.system=ZB==='ttrpg'?(get('system')||opt.sys):'';d.edition=get('edition');d.publisher=get('publisher');d.loc=get('loc');d.note=get('note');
+  d.title=get('title');if(ZB==='ks'){d.authors=parseAuthorTxt(get('author'));d.author=d.authors.map(fmtA).join(', ')}else d.author='';d.system=ZB==='ttrpg'?(get('system')||opt.sys):'';d.edition=get('edition');d.publisher=get('publisher');d.loc=get('loc');d.note=get('note');
   const t=get('type'),tl=t.toLowerCase();d.type=!t?Z().types[0]:(Z().types.find(x=>x.toLowerCase()===tl)||(ZB==='ttrpg'?TYPE_MAP[Object.keys(TYPE_MAP).find(k=>k.toLowerCase()===tl)]:'')||'Inne');
   const f=get('format').toLowerCase();d.format=!f?'Papier':f.includes('pdf')&&f.includes('pap')?'Papier + PDF':f.includes('pdf')?'PDF':'Papier';
   const l=normH(get('lang'));d.lang=!l?'polski':(LANGS[l]||'inny');
@@ -1893,7 +1934,7 @@ document.querySelectorAll('.sheet').forEach(sh=>new MutationObserver(()=>{if(!sh
   bk=Object.assign({last:0,since:0,count:0,snooze:0},(await DB.getK('bk'))||{});bkReady=true;
   const t=(await DB.getK('tomb'))||{};KINDS.forEach(k=>tomb[k]=t[k]||{});
   sync=Object.assign(sync,(await DB.getK('sync'))||{});
-  initTrack();migrateInvNos();migrateTypes();await cleanupTest133();
+  initTrack();migrateInvNos();migrateTypes();await cleanupTest133();await migrateAuthors201();
   {const z=await DB.getK('zb');if(z&&ZBIORY[z]&&z!==ZB){ZB=z;refreshViews()}$('#fSort').querySelector('[value=sys]').textContent=Z().primSort}
   fst.sort=(await DB.getK('sort'))||'sys';if(!$('#fSort').querySelector(`option[value="${fst.sort}"]`))fst.sort='sys';$('#fSort').value=fst.sort;
   setView('stock');refresh();updBk();updSync();nativeStart();
