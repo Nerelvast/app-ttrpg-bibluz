@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UZ-ZLiKP</title>
 <meta name="theme-color" content="#0b4f5a">
-<meta name="app-version" content="2.2.0">
+<meta name="app-version" content="2.2.1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="UZ-ZLiKP">
@@ -329,6 +329,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
  </section>
 
  <section id="vPeople" hidden>
+  <div class="filters" id="peFilt" style="grid-template-columns:minmax(0,1fr)" hidden><select id="fGrp" aria-label="Grupa"></select></div>
   <div class="sum" id="peSum"></div>
   <div id="peList"></div>
  </section>
@@ -449,11 +450,12 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
       <div class="full"><label for="pe_name">Imię i nazwisko *</label><input id="pe_name" required autocapitalize="words"></div>
       <div class="full"><label for="pe_kind">Rodzaj *</label><select id="pe_kind"><option value="staff">Współpracownik</option><option value="student">Student</option></select></div>
       <div class="full" data-pk="staff"><label for="pe_unit">Jednostka</label><input id="pe_unit" list="unitList" placeholder="np. Instytut Literaturoznawstwa" autocomplete="off"></div>
+      <div class="full" data-pk="student" hidden><label for="pe_grp">Kod grupy</label><input id="pe_grp" list="grpList" placeholder="np. 21LPiKŚG-SP25" autocomplete="off" autocapitalize="characters" spellcheck="false"><p class="note" id="peGrpHint" style="margin:4px 0 0"></p></div>
       <div class="full" data-pk="student" hidden><label for="pe_field">Kierunek</label><input id="pe_field" list="fieldList" placeholder="np. Filologia polska" autocomplete="off"></div>
       <div data-pk="student" hidden><label for="pe_deg">Stopień</label><select id="pe_deg"><option value="">—</option><option value="I">I stopnia</option><option value="II">II stopnia</option><option value="JM">jednolite magisterskie</option><option value="D">doktoranckie</option></select></div>
       <div data-pk="student" hidden><label for="pe_start">Rok rozpoczęcia</label><input id="pe_start" type="number" inputmode="numeric" min="1990" max="2100" placeholder="np. 2025"></div>
       <p class="note full" data-pk="student" id="peYear" hidden style="margin:-4px 0 0"></p>
-      <datalist id="unitList"></datalist><datalist id="fieldList"></datalist>
+      <datalist id="unitList"></datalist><datalist id="fieldList"></datalist><datalist id="grpList"></datalist>
       <div class="full"><label for="pe_email">E-mail *</label><input id="pe_email" type="email" inputmode="email" autocapitalize="off" spellcheck="false" required></div>
       <div class="full"><label for="pe_phone">Telefon</label><input id="pe_phone" type="tel" inputmode="tel" placeholder="nieobowiązkowy"></div>
     </div>
@@ -572,7 +574,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <button class="btn" id="expLoansCsv">Eksportuj wypożyczenia bieżącego zbioru (.csv)</button>
     <button class="btn" id="expPeopleCsv">Eksportuj osoby do Excela (.csv)</button>
     <textarea id="copybox" readonly></textarea>
-    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.2.0</p>
+    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.2.1</p>
     <p class="note" id="saveNote">Wszystko jest zapisane tylko na tym urządzeniu. Rób kopię zapasową co jakiś czas.</p>
   </div>
 </div>
@@ -621,7 +623,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
 
 <script>
 {
-const APP='magazyn-ttrpg-uz',VER='2.2.0';
+const APP='magazyn-ttrpg-uz',VER='2.2.1';
 const TYPES=['Podręcznik główny','Podręcznik gracza','Setting / świat','Scenariusze','Zestaw startowy','Startery','Akcesoria','Inne'];
 /* 2.0.0: zbiory — osobne pozycje, ruchy, wypożyczenia i inwentaryzacje; osoby wspólne */
 const ZBIORY={
@@ -761,7 +763,7 @@ const TABS={
   stock:[['all','Wszystko'],['avail','Dostępne'],['lent','Wypożyczone'],['over','Po terminie']],
   loans:[['active','Aktywne'],['over','Po terminie'],['ret','Zwrócone'],['all','Wszystkie']],
   people:[['all','Wszyscy'],['staff','Współpracownicy'],['student','Studenci'],['has','Z wypożyczeniami']]};
-const PH={get stock(){return ZB==='ks'?'Szukaj: tytuł, autor, nr inw., ISBN, lokalizacja…':'Szukaj: tytuł, system, nr inw., ISBN, lokalizacja…'},loans:'Szukaj: tytuł, osoba…',people:'Szukaj: imię, nazwisko, e-mail…'};
+const PH={get stock(){return ZB==='ks'?'Szukaj: tytuł, autor, nr inw., ISBN, lokalizacja…':'Szukaj: tytuł, system, nr inw., ISBN, lokalizacja…'},loans:'Szukaj: tytuł, osoba…',people:'Szukaj: imię, nazwisko, e-mail, grupa…'};
 const st={stock:{t:'all',q:''},loans:{t:'active',q:''},people:{t:'all',q:''}};
 let fst={sys:'',loc:'',sort:'sys'};
 function drawTabs(){
@@ -1228,16 +1230,25 @@ const okEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const DEG={I:['I stopnia',3,'I st.'],II:['II stopnia',2,'II st.'],JM:['jednolite magisterskie',5,'jedn. mgr'],D:['doktoranckie',4,'dr']};
 const ROM=['I','II','III','IV','V','VI','VII','VIII'];
 const acadYear=(d=new Date())=>d.getMonth()>=9?d.getFullYear():d.getFullYear()-1;
-function studyYear(p){const s=+p.start;if(!s)return null;const y=acadYear()-s+1,len=(DEG[p.deg]||[])[1];return{y,grad:!!len&&y>len,future:y<1}}
+function studyYear(p){const gi=grpInfo(p);if(gi)return{y:gi.cur,grad:gi.grad,future:gi.cur<1};const s=+p.start;if(!s)return null;const y=acadYear()-s+1,len=(DEG[p.deg]||[])[1];return{y,grad:!!len&&y>len,future:y<1}}
 const yearTxt=(p,r)=>r.future?`od ${p.start}/${+p.start+1}`:r.grad?'prawdopodobnie absolwent':`${ROM[r.y-1]||r.y} rok`;
+/* 2.2.1: kod grupy, np. 21LPiKŚG-SP25 = rok 2, grupa 1, kierunek LPiKŚG, S(tacjonarne) P(ierwszy stopień), rekrutacja 2025; rok w kodzie rośnie co 1 października */
+function parseGrp(c){const m=String(c||'').trim().match(/^(\d)(\d+)([^\s\-]+)-(\D*?)([PD])(\d{2})$/u);return m?{y:+m[1],g:m[2],sk:m[3],form:m[4],st:m[5],rr:+m[6]}:null}
+function grpInfo(p){const g=parseGrp(p&&p.grp);if(!g)return null;const len=DEG[g.st==='D'?'II':'I'][1],y=g.y+(acadYear()-(+p.grpAt||acadYear()));
+  return Object.assign(g,{len,cur:y,grad:y>len,code:`${Math.max(1,Math.min(y,len))}${g.g}${g.sk}-${g.form}${g.st}${String(g.rr).padStart(2,'0')}`})}
+const grpNow=p=>{if(!p||!p.grp)return'';const i=grpInfo(p);return i?i.code:p.grp};
 function personDesc(p,long){if(!p)return'';
   if(p.kind!=='student')return p.unit||'';
   const r=studyYear(p),dg=DEG[p.deg],a=[p.field,r?yearTxt(p,r):''].filter(Boolean);let t=a.join(', ');
-  if(dg)t+=(t?' ':'')+(long?`(studia ${dg[0]})`:`(${dg[2]})`);return t}
+  if(dg)t+=(t?' ':'')+(long?`(studia ${dg[0]})`:`(${dg[2]})`);
+  const gc=grpNow(p);if(gc)t+=(t?(long?', grupa ':' · gr. '):(long?'grupa ':'gr. '))+gc;return t}
 function renderPeople(){
   const t=st.people.t,q=st.people.q.toLowerCase().trim(),L=$('#peList');
+  const grps=[...new Set(people.filter(p=>p.kind==='student').map(grpNow).filter(Boolean))].sort((a,b)=>{const x=parseGrp(a),y=parseGrp(b);return x&&y?x.sk.localeCompare(y.sk,'pl')||x.st.localeCompare(y.st)||x.y-y.y||(+x.g)-(+y.g):a.localeCompare(b,'pl')});
+  if(st.people.g&&!grps.includes(st.people.g))st.people.g='';
+  $('#peFilt').hidden=!grps.length;$('#fGrp').innerHTML='<option value="">Każda grupa</option>'+grps.map(g=>`<option ${g===st.people.g?'selected':''}>${esc(g)}</option>`).join('');
   const info=p=>{const a=ALL.loans.filter(l=>l.personId===p.id&&!l.ret);return{a:a.length,o:a.filter(isOver).length,all:ALL.loans.filter(l=>l.personId===p.id).length}};
-  let r=people.map(p=>({p,i:info(p)})).filter(({p,i})=>(t==='all'||(t==='has'?i.a>0:p.kind===t))&&(!q||[p.name,p.email,p.phone,p.unit,p.field,personDesc(p)].join(' ').toLowerCase().includes(q)));
+  let r=people.map(p=>({p,i:info(p)})).filter(({p,i})=>(t==='all'||(t==='has'?i.a>0:p.kind===t))&&(!st.people.g||grpNow(p)===st.people.g)&&(!q||[p.name,p.email,p.phone,p.unit,p.field,personDesc(p)].join(' ').toLowerCase().includes(q)));
   r.sort((a,b)=>b.i.o-a.i.o||a.p.name.localeCompare(b.p.name,'pl'));
   $('#peSum').textContent=people.length?`${r.length} ${osob(r.length)}`:'';
   if(!people.length){L.innerHTML=`<div class="empty"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3"><circle cx="38" cy="36" r="14"/><path d="M12 84c3-16 13-24 26-24s23 8 26 24"/><circle cx="70" cy="40" r="10"/><path d="M70 62c10 1 16 8 18 20"/></svg><b>Brak osób</b>Dodaj współpracowników i studentów przyciskiem „Osoba”.</div>`;return}
@@ -1246,17 +1257,26 @@ function renderPeople(){
     <span class="binfo" style="padding:0"><span class="bt">${esc(p.name)}</span><span class="bm" style="display:block">${esc(KIND[p.kind])}${personDesc(p)?' · '+esc(personDesc(p)):''}</span><span class="bm" style="display:block">${esc(p.email)}</span>
     <span class="tags">${i.a?`<span class="tag lent">wypożyczone: ${i.a}</span>`:''}${i.o?`<span class="tag over">${i.o} po terminie</span>`:''}${!i.a&&i.all?`<span class="tag">wcześniej: ${i.all}</span>`:''}</span></span></button>`).join('');
 }
+$('#fGrp').onchange=e=>{st.people.g=e.target.value;renderPeople()};
 $('#peList').onclick=e=>{const c=e.target.closest('.person');if(c)editPerson(personById(c.dataset.id))};
 let peEdit=null,peFromLoan=false;
 function editPerson(p,fromLoan){
   peEdit=p?p.id:null;peFromLoan=!!fromLoan;$('#peTitle').textContent=p?p.name:'Nowa osoba';$('#peDel').hidden=!p;
   $('#pe_name').value=p?p.name:'';$('#pe_kind').value=p?p.kind:(st.people.t==='student'?'student':'staff');$('#pe_email').value=p?p.email:'';$('#pe_phone').value=p?p.phone||'':'';
-  $('#pe_unit').value=p?p.unit||'':'';$('#pe_field').value=p?p.field||'':'';$('#pe_deg').value=p?p.deg||'':'';$('#pe_start').value=p&&p.start?p.start:'';
+  $('#pe_unit').value=p?p.unit||'':'';$('#pe_grp').value=p?grpNow(p):'';$('#pe_field').value=p?p.field||'':'';$('#pe_deg').value=p?p.deg||'':'';$('#pe_start').value=p&&p.start?p.start:'';
   const uniq=k=>[...new Set(people.map(x=>(x[k]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pl')).map(v=>`<option value="${esc(v)}">`).join('');
-  $('#unitList').innerHTML=uniq('unit');$('#fieldList').innerHTML=uniq('field');peKindUi();
+  $('#unitList').innerHTML=uniq('unit');$('#fieldList').innerHTML=uniq('field');
+  $('#grpList').innerHTML=[...new Set(people.map(grpNow).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pl')).map(v=>`<option value="${esc(v)}">`).join('');peKindUi();peGrpUi(false);
   $('#peMsg').textContent='';renderPersonInfo();open('#peSheet');if(!p)setTimeout(()=>$('#pe_name').focus(),50);
 }
 function peKindUi(){const k=$('#pe_kind').value;document.querySelectorAll('#peform [data-pk]').forEach(e=>e.hidden=e.dataset.pk!==k);peYearUi()}
+function peGrpUi(fill){const v=$('#pe_grp').value.trim(),g=parseGrp(v),h=$('#peGrpHint');
+  if(!v){h.textContent='Wpisz obecny kod — co roku 1 października zmieni się sam (np. 21… → 31…).';return}
+  if(!g){h.textContent='Nie rozpoznano schematu (np. 21LPiKŚG-SP25) — kod zostanie zapisany bez zmian i nie będzie się zmieniał sam.';return}
+  const deg=g.st==='D'?'II':'I',start=2000+g.rr;
+  if(fill){$('#pe_deg').value=deg;$('#pe_start').value=start;peYearUi()}
+  h.textContent=`Rozpoznano: ${ROM[g.y-1]||g.y} rok, grupa ${g.g}, kierunek ${g.sk}, studia ${DEG[deg][0]}, rekrutacja ${start}. Kod zmieni się sam 1 października.`}
+$('#pe_grp').addEventListener('input',()=>peGrpUi(true));
 function peYearUi(){const p={start:+$('#pe_start').value,deg:$('#pe_deg').value},r=studyYear(p);
   $('#peYear').textContent=r&&p.start>1900?`Teraz: ${yearTxt(p,r)}. Rok studiów przelicza się sam co roku 1 października.`:'Rok studiów aplikacja wyliczy sama z roku rozpoczęcia.'}
 $('#pe_kind').addEventListener('change',peKindUi);$('#pe_deg').addEventListener('change',peYearUi);$('#pe_start').addEventListener('input',peYearUi);
@@ -1290,6 +1310,7 @@ $('#peform').onsubmit=e=>{
   const d={name:$('#pe_name').value.trim().replace(/\s+/g,' '),kind:$('#pe_kind').value,email:$('#pe_email').value.trim().toLowerCase(),phone:$('#pe_phone').value.trim()};
   const st_=d.kind==='student',sv=$('#pe_start').value.trim();
   d.unit=st_?'':$('#pe_unit').value.trim().replace(/\s+/g,' ');d.field=st_?$('#pe_field').value.trim().replace(/\s+/g,' '):'';d.deg=st_?$('#pe_deg').value:'';d.start=st_&&sv?Math.trunc(+sv):'';
+  d.grp=st_?$('#pe_grp').value.trim().replace(/\s+/g,''):'';d.grpAt=d.grp?acadYear():'';
   if(d.start&&!(d.start>=1990&&d.start<=acadYear()+1)){msg.textContent=`Rok rozpoczęcia: wpisz rok od 1990 do ${acadYear()+1}.`;return}
   if(!d.name){msg.textContent='Wpisz imię i nazwisko.';return}
   if(!okEmail(d.email)){msg.textContent='Wpisz poprawny adres e-mail.';return}
@@ -1697,8 +1718,8 @@ $('#expCsv').onclick=()=>{const m=stockMap();
     [...books].sort((a,b)=>primKey(a).localeCompare(primKey(b),'pl')||a.title.localeCompare(b.title,'pl')).map(b=>{const o=m.get(b.id);return[b.title,Z().prim==='author'?authorsTxt(b,true):primKey(b),b.edition,b.type,b.publisher,b.format,b.lang,b.year,b.isbn,b.invNo,copiesOf(b.id).max>1?cpLabels(b).join(', '):'',b.loc,dpl(b.inDate),b.cond,o.tot,o.lent,o.tot-o.lent,o.over,b.note]})),'text/csv')};
 $('#expLoansCsv').onclick=()=>deliver(`wypozyczenia-${Z().file}-${stamp()}.csv`,csv(['Tytuł',Z().primL,'Nr inwentarzowy','Osoba','Rodzaj','Jednostka / kierunek','E-mail','Telefon','Data wydania','Termin zwrotu','Data zwrotu','Status','Rewers','Rewers podpisany','Notatka'],
   [...loans].sort((a,b)=>a.date.localeCompare(b.date)).map(l=>{const b=bookById(l.bookId)||{},p=personById(l.personId)||{};return[b.title,b.id?dispPrim(b):'',loanNo(l),personName(l),KIND[p.kind]||'',personDesc(p.id?p:null),p.email,p.phone,dpl(l.date),dpl(l.due),dpl(l.ret),l.ret?'zwrócone':isOver(l)?'po terminie':'wypożyczone',l.rew||'',l.rewSig?dpl(l.rewSig):'',l.note]})),'text/csv');
-$('#expPeopleCsv').onclick=()=>deliver(`osoby-${stamp()}.csv`,csv(['Imię i nazwisko','Rodzaj','Jednostka','Kierunek','Stopień','Rok rozpoczęcia','Rok studiów (teraz)','E-mail','Telefon','Wypożyczone teraz','Po terminie','Wszystkich wypożyczeń'],
-  [...people].sort((a,b)=>a.name.localeCompare(b.name,'pl')).map(p=>{const a=ALL.loans.filter(l=>l.personId===p.id);const r=p.kind==='student'?studyYear(p):null;return[p.name,KIND[p.kind],p.unit||'',p.field||'',(DEG[p.deg]||[''])[0],p.start||'',r?yearTxt(p,r):'',p.email,p.phone,a.filter(l=>!l.ret).length,a.filter(isOver).length,a.length]})),'text/csv');
+$('#expPeopleCsv').onclick=()=>deliver(`osoby-${stamp()}.csv`,csv(['Imię i nazwisko','Rodzaj','Jednostka','Kierunek','Stopień','Rok rozpoczęcia','Rok studiów (teraz)','Kod grupy (teraz)','E-mail','Telefon','Wypożyczone teraz','Po terminie','Wszystkich wypożyczeń'],
+  [...people].sort((a,b)=>a.name.localeCompare(b.name,'pl')).map(p=>{const a=ALL.loans.filter(l=>l.personId===p.id);const r=p.kind==='student'?studyYear(p):null;return[p.name,KIND[p.kind],p.unit||'',p.field||'',(DEG[p.deg]||[''])[0],p.start||'',r?yearTxt(p,r):'',grpNow(p),p.email,p.phone,a.filter(l=>!l.ret).length,a.filter(isOver).length,a.length]})),'text/csv');
 
 /* ---------- wczytywanie kopii / czyszczenie danych ---------- */
 const S=v=>String(v??'');
@@ -1712,7 +1733,7 @@ function parseBackup(d){
   out.books=d.books.filter(b=>b&&b.title&&(b.system||(b.zb&&b.zb!=='ttrpg'))).map(b=>{const o=base(b);BF.forEach(k=>o[k]=S(b[k]));if(Array.isArray(b.authors)){const a=b.authors.filter(x=>x&&(x.l||x.f)).map(x=>({l:S(x.l).trim(),f:S(x.f).trim()}));if(a.length)o.authors=a}return o});
   out.moves=(Array.isArray(d.moves)?d.moves:[]).filter(m=>m&&m.bookId&&isDate(m.date)&&Number.isFinite(+m.qty)&&+m.qty!==0).map(m=>Object.assign(base(m),{bookId:S(m.bookId),kind:['init','in','out'].includes(m.kind)?m.kind:(+m.qty>0?'in':'out'),qty:Math.trunc(+m.qty),date:m.date,note:S(m.note)},cpArr(m.cp)?{cp:cpArr(m.cp)}:{}));
   out.loans=(Array.isArray(d.loans)?d.loans:[]).filter(l=>l&&l.bookId&&l.personId&&isDate(l.date)).map(l=>Object.assign(base(l),{bookId:S(l.bookId),personId:S(l.personId),personName:S(l.personName),date:l.date,due:isDate(l.due)?l.due:l.date,ret:isDate(l.ret)?l.ret:'',note:S(l.note)},isDate(l.rem)?{rem:l.rem}:{},Math.trunc(+l.cp)>0?{cp:Math.trunc(+l.cp)}:{},l.rew?{rew:S(l.rew)}:{},isDate(l.rewSig)?{rewSig:l.rewSig}:{},Array.isArray(l.ext)&&l.ext.length?{ext:l.ext.filter(x=>x&&isDate(x.to)).map(x=>({d:S(x.d),from:S(x.from),to:x.to}))}:{}));
-  out.people=(Array.isArray(d.people)?d.people:[]).filter(p=>p&&p.name).map(p=>Object.assign(base(p),{name:S(p.name).slice(0,120),kind:p.kind==='student'?'student':'staff',email:S(p.email),phone:S(p.phone)},p.unit?{unit:S(p.unit)}:{},p.field?{field:S(p.field)}:{},DEG[p.deg]?{deg:p.deg}:{},Math.trunc(+p.start)>1900?{start:Math.trunc(+p.start)}:{}));
+  out.people=(Array.isArray(d.people)?d.people:[]).filter(p=>p&&p.name).map(p=>Object.assign(base(p),{name:S(p.name).slice(0,120),kind:p.kind==='student'?'student':'staff',email:S(p.email),phone:S(p.phone)},p.unit?{unit:S(p.unit)}:{},p.field?{field:S(p.field)}:{},DEG[p.deg]?{deg:p.deg}:{},Math.trunc(+p.start)>1900?{start:Math.trunc(+p.start)}:{},p.grp?{grp:S(p.grp)}:{},Math.trunc(+p.grpAt)>1900?{grpAt:Math.trunc(+p.grpAt)}:{}));
   out.invs=(Array.isArray(d.invs)?d.invs:[]).filter(i=>i&&isDate(i.date)).map(i=>{const o=Object.assign(base(i),{date:i.date,status:i.status==='done'?'done':'open',found:{},unknown:Array.isArray(i.unknown)?i.unknown.map(S):[]});
     Object.entries(i.found||{}).forEach(([k,v])=>{if(+v>0)o.found[k]=Math.trunc(+v)});
     if(i.fc&&typeof i.fc==='object'){o.fc={};Object.entries(i.fc).forEach(([k,v])=>{const a=cpArr(v);if(a)o.fc[k]=a})}
@@ -1744,7 +1765,7 @@ const CSV_FIELDS={
   get books(){return ZB==='ttrpg'?CSV_BOOKS_TTRPG:CSV_BOOKS_TTRPG.filter(f=>f[0]!=='system'&&f[0]!=='edition').map(f=>f[0]==='title'?f:f).reduce((a,f)=>{a.push(f);if(f[0]==='title')a.push(['author','Autor']);return a},[])},
   _b:[['title','Tytuł',1],['system','System',1],['edition','Edycja'],['type','Typ'],['publisher','Wydawca'],['format','Format'],['lang','Język'],['year','Rok wydania'],
     ['isbn','ISBN / kod kreskowy'],['invNo','Numer inwentarzowy'],['loc','Lokalizacja'],['inDate','Data wprowadzenia'],['cond','Stan podręcznika'],['note','Notatka'],['copies','Liczba egzemplarzy']],
-  people:[['name','Imię i nazwisko',1],['first','Imię (osobna kolumna)'],['last','Nazwisko (osobna kolumna)'],['kind','Rodzaj'],['email','E-mail',1],['phone','Telefon'],['unit','Jednostka'],['field','Kierunek'],['deg','Stopień studiów'],['start','Rok rozpoczęcia studiów']]};
+  people:[['name','Imię i nazwisko',1],['first','Imię (osobna kolumna)'],['last','Nazwisko (osobna kolumna)'],['kind','Rodzaj'],['email','E-mail',1],['phone','Telefon'],['unit','Jednostka'],['field','Kierunek'],['deg','Stopień studiów'],['start','Rok rozpoczęcia studiów'],['grp','Kod grupy']]};
 const CSV_SYN={
   title:['tytul','title','nazwa','tytulpodrecznika','nazwapodrecznika','tytulksiazki'],author:['autor','author','autorzy','autorka'],system:['system','systemgry','gra'],edition:['edycja','wydanie','edition'],
   type:['typ','rodzaj','type','kategoria'],publisher:['wydawca','wydawnictwo','publisher'],format:['format'],lang:['jezyk','language','lang'],
@@ -1753,7 +1774,7 @@ const CSV_SYN={
   note:['notatka','uwagi','notes','opis'],copies:['egzemplarzy','liczbaegzemplarzy','iloscegzemplarzy','ilosc','sztuk','szt','egz','copies','liczba'],
   name:['imieinazwisko','imienazwisko','osoba','name','nazwiskoiimie','imieinazwiskoosoby'],first:['imie','firstname'],last:['nazwisko','lastname','surname'],
   kind:['rodzaj','typ','status'],email:['email','mail','adresemail','emailadres'],phone:['telefon','tel','phone','nrtelefonu','numertelefonu'],
-  unit:['jednostka','instytut','katedra','zaklad','wydzial','jednostkaorganizacyjna','unit'],field:['kierunek','kierunekstudiow','field'],deg:['stopien','stopienstudiow','poziomstudiow','poziom'],start:['rokrozpoczecia','rokrozpoczeciastudiow','rocznik','start']};
+  unit:['jednostka','instytut','katedra','zaklad','wydzial','jednostkaorganizacyjna','unit'],field:['kierunek','kierunekstudiow','field'],deg:['stopien','stopienstudiow','poziomstudiow','poziom'],start:['rokrozpoczecia','rokrozpoczeciastudiow','rocznik','start'],grp:['kodgrupy','grupa','grupadziekanska','symbolgrupy','group']};
 const normH=s=>String(s||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
 function decodeCsv(buf){
   try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){}
@@ -1804,7 +1825,9 @@ function csvPerson(get,opt){
 }
 function csvStudy(get){const o={unit:get('unit').trim(),field:get('field').trim()},g=normH(get('deg')),y=String(get('start')).match(/(19|20)\d\d/);
   o.deg=!g?'':g.includes('dokt')||g==='d'||g.includes('iii')?'D':g.includes('jedn')||g==='jm'?'JM':g.includes('ii')||g.startsWith('2')||g.includes('mag')?'II':g.startsWith('i')||g.startsWith('1')||g.includes('lic')||g.includes('inz')?'I':'';
-  o.start=y?+y[0]:'';return o}
+  o.start=y?+y[0]:'';o.grp=get('grp').trim().replace(/\s+/g,'');
+  if(o.grp){o.grpAt=acadYear();const g=parseGrp(o.grp);if(g){if(!o.deg)o.deg=g.st==='D'?'II':'I';if(!o.start)o.start=2000+g.rr}}else delete o.grp;
+  return o}
 let CSV={kind:'books',file:'',head:[],rows:[],map:{},plan:null};
 function csvAutoMap(){
   const used=new Set(),hn=CSV.head.map(normH);CSV.map={};
