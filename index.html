@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UZ-ZLiKP</title>
 <meta name="theme-color" content="#0b4f5a">
-<meta name="app-version" content="2.2.2">
+<meta name="app-version" content="2.2.3">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="UZ-ZLiKP">
@@ -229,6 +229,9 @@ textarea{min-height:70px!important;resize:vertical}
 .amb{color:var(--amber);font-weight:600}
 .cplist .cpchk input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--accent)}
 .rwl small{display:block;color:var(--mute);font-size:12px}
+.hist li.rwi{flex-wrap:wrap}
+.rwi .rwb{display:flex;gap:6px;width:100%;flex-wrap:wrap}
+.btn.small.del{color:var(--warn);border-color:var(--warn)}
 .stepper button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--field);font-size:22px;font-weight:700;cursor:pointer}
 .stepper b{min-width:44px;text-align:center;font:700 18px/1 Georgia,serif;font-variant-numeric:tabular-nums}
 .stepper b small{display:block;font:12px system-ui,sans-serif;color:var(--mute);margin-top:2px}
@@ -575,7 +578,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <button class="btn" id="expLoansCsv">Eksportuj wypożyczenia bieżącego zbioru (.csv)</button>
     <button class="btn" id="expPeopleCsv">Eksportuj osoby do Excela (.csv)</button>
     <textarea id="copybox" readonly></textarea>
-    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.2.2</p>
+    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.2.3</p>
     <p class="note" id="saveNote">Wszystko jest zapisane tylko na tym urządzeniu. Rób kopię zapasową co jakiś czas.</p>
   </div>
 </div>
@@ -624,7 +627,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
 
 <script>
 {
-const APP='magazyn-ttrpg-uz',VER='2.2.2';
+const APP='magazyn-ttrpg-uz',VER='2.2.3';
 const TYPES=['Podręcznik główny','Podręcznik gracza','Setting / świat','Scenariusze','Zestaw startowy','Startery','Akcesoria','Inne'];
 /* 2.0.0: zbiory — osobne pozycje, ruchy, wypożyczenia i inwentaryzacje; osoby wspólne */
 const ZBIORY={
@@ -1170,12 +1173,24 @@ function toggleRewSig(no){
   if($('#lnSheet').classList.contains('open')&&lnEdit){const l=loanAny(lnEdit);if(l)$('#lnInfo').innerHTML=loanHistTxt(l)+lnRewHtml(l)}
   toast(on?`Rewers ${no}: podpisany`:`Rewers ${no}: niepodpisany`);
 }
+/* 2.2.3: usunięcie rewersu — wypożyczenia zostają (bez rewersu); numer ostatniego rewersu w roku wraca do użycia */
+function rwRerender(){refresh();if($('#peSheet').classList.contains('open'))renderPersonInfo();
+  if($('#lnSheet').classList.contains('open')&&lnEdit){const l=loanAny(lnEdit);if(l)$('#lnInfo').innerHTML=loanHistTxt(l)+lnRewHtml(l)}}
+function deleteRew(no){
+  const ls=ALL.loans.filter(l=>l.rew===no);if(!ls.length)return;const sig=ls.some(l=>l.rewSig);
+  confirmBox(`Usunąć rewers ${no} (${ls.length} ${pozycji(ls.length)})?${sig?' Ten rewers jest oznaczony jako podpisany.':''} Wypożyczenia zostaną — będzie można zrobić nowy rewers.`,()=>{
+    const snap=ls.map(l=>[l,l.rew,l.rewSig]);
+    ls.forEach(l=>{delete l.rew;delete l.rewSig});save('loans');rwRerender();
+    showUndo(`Usunięto rewers ${no}`,()=>{if(ALL.loans.some(l=>l.rew===no)){toast(`Numer ${no} jest już użyty — nie można cofnąć`);return}
+      snap.forEach(([l,r,sg])=>{l.rew=r;if(sg)l.rewSig=sg});save('loans');rwRerender()});
+  },'Usuń');
+}
 function lnRewHtml(l){
-  if(l.rew)return`<span style="display:block;margin-top:6px">Rewers <b>${esc(l.rew)}</b> · ${l.rewSig?'podpisany '+dpl(l.rewSig):'<span class="amb">niepodpisany</span>'}</span><span class="btns" style="margin-top:6px"><button type="button" class="btn small" data-rwp="${esc(l.rew)}">Drukuj ponownie</button><button type="button" class="btn small" data-rws="${esc(l.rew)}">${l.rewSig?'Cofnij podpis':'✓ Podpisany'}</button></span>`;
+  if(l.rew)return`<span style="display:block;margin-top:6px">Rewers <b>${esc(l.rew)}</b> · ${l.rewSig?'podpisany '+dpl(l.rewSig):'<span class="amb">niepodpisany</span>'}</span><span class="btns" style="margin-top:6px"><button type="button" class="btn small" data-rwp="${esc(l.rew)}">Drukuj ponownie</button><button type="button" class="btn small" data-rws="${esc(l.rew)}">${l.rewSig?'Cofnij podpis':'✓ Podpisany'}</button><button type="button" class="btn small del" data-rwd="${esc(l.rew)}">Usuń rewers</button></span>`;
   return l.ret?'':`<span class="btns" style="margin-top:6px"><button type="button" class="btn small" data-rwo="${esc(l.id)}">Rewers</button></span>`;
 }
 $('#lnInfo').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.rwp)printRew(t.dataset.rwp);else if(t.dataset.rws)toggleRewSig(t.dataset.rws);else if(t.dataset.rwo){const l=loanAny(t.dataset.rwo);if(l)openRew(l.personId,l.id)}});
+  if(t.dataset.rwp)printRew(t.dataset.rwp);else if(t.dataset.rws)toggleRewSig(t.dataset.rws);else if(t.dataset.rwd)deleteRew(t.dataset.rwd);else if(t.dataset.rwo){const l=loanAny(t.dataset.rwo);if(l)openRew(l.personId,l.id)}});
 /* ---------- przypomnienia i przedłużenia (1.3.4) ---------- */
 const dShort=d=>isDate(d)?d.slice(8,10)+'.'+d.slice(5,7):'';
 const remBtn=l=>`<button type="button" class="btn small mail" data-rem="${esc(l.id)}" aria-label="Przypomnij mailem" title="Przypomnij mailem">✉</button>`;
@@ -1295,7 +1310,7 @@ function renderPersonInfo(){
     ${ds?`<div class="bm" style="margin-bottom:6px">${esc(KIND[pp.kind])}: ${esc(ds)}</div>`:''}
     <div class="stockline">Ma teraz: <b>${act.length}</b>${ov?` · <span class="red">${ov} po terminie</span>`:''}</div>
     <div class="btns"><button type="button" class="btn pri" data-act="lend">Wypożycz tej osobie</button>${act.length?'<button type="button" class="btn" data-act="rew">Rewers</button>':''}</div>
-    ${rwList.length?`<h5>Rewersy</h5><ul class="hist">${rwList.map(([no,ls])=>{const sig=ls.find(l=>l.rewSig);return`<li><span class="hl"><b>${esc(no)}</b><small>${dpl(ls.map(l=>l.date).sort()[0])} · ${ls.length} ${pozycji(ls.length)} · ${sig?'podpisany '+dpl(sig.rewSig):'<span class="amb">niepodpisany</span>'}</small></span><button type="button" class="btn small" data-rwp="${esc(no)}">Drukuj</button><button type="button" class="btn small" data-rws="${esc(no)}">${sig?'Cofnij podpis':'✓ Podpisany'}</button></li>`}).join('')}</ul>`:''}
+    ${rwList.length?`<h5>Rewersy</h5><ul class="hist">${rwList.map(([no,ls])=>{const sig=ls.find(l=>l.rewSig);return`<li class="rwi"><span class="hl"><b>${esc(no)}</b><small>${dpl(ls.map(l=>l.date).sort()[0])} · ${ls.length} ${pozycji(ls.length)} · ${sig?'podpisany '+dpl(sig.rewSig):'<span class="amb">niepodpisany</span>'}</small></span><span class="rwb"><button type="button" class="btn small" data-rwp="${esc(no)}">Drukuj</button><button type="button" class="btn small" data-rws="${esc(no)}">${sig?'Cofnij podpis':'✓ Podpisany'}</button><button type="button" class="btn small del" data-rwd="${esc(no)}">Usuń</button></span></li>`}).join('')}</ul>`:''}
     ${act.length?`<h5>Wypożyczone teraz</h5><ul class="hist">${act.map(l=>{const b=bookById(l.bookId);return`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl">${zt(l)}<b>${esc(b?b.title:'(pozycja usunięta)')}</b><small class="${isOver(l)?'red':''}">${loanNo(l)?esc(noTxt(loanNo(l)))+' · ':''}od ${dpl(l.date)} · do ${dpl(l.due)} · ${esc(dueTxt(l))}${loanExtraTxt(l)}${l.rew?'':' · <span class="amb">bez rewersu</span>'}</small></span></button>${remBtn(l)}<button type="button" class="btn small" data-ret="${esc(l.id)}">Zwrot</button></li>`}).join('')}</ul>`:''}
     ${done.length?`<h5>Historia wypożyczeń (${done.length})</h5><ul class="hist">${done.slice(0,30).map(l=>{const b=bookById(l.bookId);return`<li><button type="button" class="hb" data-ln="${esc(l.id)}"><span class="hl">${zt(l)}${esc(b?b.title:'(pozycja usunięta)')}<small>${dpl(l.date)} – ${dpl(l.ret)}${l.ret>l.due?' · <span class="red">oddane po terminie</span>':''}</small></span></button></li>`}).join('')}</ul>`:''}
   </div>`;
@@ -1305,6 +1320,7 @@ $('#peInfo').onclick=e=>{const t=e.target.closest('button');if(!t)return;
   else if(t.dataset.act==='rew')openRew(peEdit);
   else if(t.dataset.rwp)printRew(t.dataset.rwp);
   else if(t.dataset.rws)toggleRewSig(t.dataset.rws);
+  else if(t.dataset.rwd)deleteRew(t.dataset.rwd);
   else if(t.dataset.ret)returnLoan(t.dataset.ret);
   else if(t.dataset.rem)remindLoan(t.dataset.rem);
   else if(t.dataset.ln){const l=ALL.loans.find(x=>x.id===t.dataset.ln)||loans.find(x=>x.id===t.dataset.ln);if(!l)return;if(zbOf(l)!==ZB){close($('#peSheet'));switchZb(zbOf(l))}openLoan(l)}};
