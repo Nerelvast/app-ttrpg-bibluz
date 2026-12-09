@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UZ-ZLiKP</title>
 <meta name="theme-color" content="#0b4f5a">
-<meta name="app-version" content="2.2.1">
+<meta name="app-version" content="2.2.2">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="UZ-ZLiKP">
@@ -475,6 +475,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <p class="note" id="rwWho" style="margin:-6px 0 10px"></p>
     <label>Pozycje na rewersie</label>
     <div id="rwList" class="cplist"></div>
+    <div class="grid" style="grid-template-columns:minmax(0,1fr);margin-top:12px"><div><label for="rw_who">Wydał</label><input id="rw_who" placeholder="Twoje imię i nazwisko" autocomplete="name"></div></div>
     <p class="note" id="rwInfo"></p>
     <p class="note err" id="rwMsg"></p>
     <div class="btns"><button type="button" class="btn" id="rwMail">✉ Potwierdzenie e-mail</button><button type="button" class="btn pri" id="rwPrint">Drukuj / zapisz PDF</button></div>
@@ -574,7 +575,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <button class="btn" id="expLoansCsv">Eksportuj wypożyczenia bieżącego zbioru (.csv)</button>
     <button class="btn" id="expPeopleCsv">Eksportuj osoby do Excela (.csv)</button>
     <textarea id="copybox" readonly></textarea>
-    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.2.1</p>
+    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.2.2</p>
     <p class="note" id="saveNote">Wszystko jest zapisane tylko na tym urządzeniu. Rób kopię zapasową co jakiś czas.</p>
   </div>
 </div>
@@ -623,7 +624,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
 
 <script>
 {
-const APP='magazyn-ttrpg-uz',VER='2.2.1';
+const APP='magazyn-ttrpg-uz',VER='2.2.2';
 const TYPES=['Podręcznik główny','Podręcznik gracza','Setting / świat','Scenariusze','Zestaw startowy','Startery','Akcesoria','Inne'];
 /* 2.0.0: zbiory — osobne pozycje, ruchy, wypożyczenia i inwentaryzacje; osoby wspólne */
 const ZBIORY={
@@ -1115,10 +1116,12 @@ function openRew(pid,loanId){
   $('#rwWho').textContent=p.name+(personDesc(p)?' · '+personDesc(p):'');
   $('#rwList').innerHTML=act.length?act.map(l=>{const b=bookById(l.bookId),nr=loanNo(l);
     return`<label class="cpchk ${l.rew?'dis':''}"><input type="checkbox" value="${esc(l.id)}" ${on.includes(l)?'checked':''} ${l.rew?'disabled':''}><span class="rwl"><b>${esc(b?b.title:'(pozycja usunięta)')}</b><small>${zbOf(l)!==ZB?esc(ZBIORY[zbOf(l)].short)+' · ':''}${nr?esc(noTxt(nr))+' · ':''}wydano ${dpl(l.date)} · zwrot do ${dpl(l.due)}${l.rew?` · ma już rewers ${esc(l.rew)}`:''}</small></span></label>`}).join(''):'<p class="note">Ta osoba nie ma teraz wypożyczonych pozycji.</p>';
+  DB.getK('who').then(v=>{$('#rw_who').value=v||''});
   $('#rwInfo').textContent=`Numer rewersu: ${nextRewNo(today().slice(0,4))} (nadawany przy drukowaniu albo wysłaniu e-maila).`;$('#rwMsg').textContent='';
   $('#rwList').querySelectorAll('input').forEach(i=>i.disabled=i.disabled);open('#rwSheet');
 }
 function rwEnsure(){ /* nadaje numer zaznaczonym wypożyczeniom (raz na otwarcie okna) */
+  const w=$('#rw_who').value.trim().replace(/\s+/g,' ');if(w)DB.setK('who',w);
   if(rw.no)return rw.no;
   const ids=[...document.querySelectorAll('#rwList input:checked')].map(i=>i.value);
   if(!ids.length){$('#rwMsg').textContent='Zaznacz pozycje, które mają być na rewersie.';return null}
@@ -1146,7 +1149,7 @@ function rewHtml(no,ls,who){
   <h2>2. Wypożyczone pozycje</h2>
   ${grid([['Lp.',5,'n'],['Tytuł',25],['Autor / system',16],['Nr inw. egzemplarza',22,'k'],['Wydano',10.5,'k'],['Termin zwrotu',10.5,'k'],['Stan przy wydaniu',11]],items.map((x,n)=>[n+1,esc(x.title),esc(x.prim),esc(x.nr),dpl(x.l.date),dpl(x.l.due),esc(x.b.cond||'')]))}
   <p class="decl">Potwierdzam odbiór wymienionych wyżej pozycji, stanowiących mienie Uniwersytetu Zielonogórskiego. Zobowiązuję się zwrócić je w stanie niepogorszonym, w terminie podanym w tabeli. W razie zgubienia lub zniszczenia zobowiązuję się odkupić ten sam tytuł albo pokryć koszt jego odkupienia, w sposób uzgodniony z osobą wydającą.</p>
-  <div class="sign rw"><div><span></span>Data i podpis wypożyczającego<br><small>${esc(p.name)}</small></div><div><span></span>Wydał(a)<br><small>${esc(who)||'&nbsp;'}</small></div></div>
+  <div class="sign rw"><div><span></span>Data i podpis wypożyczającego<br><small>${esc(p.name)}</small></div><div><span></span>Wydał<br><small>${esc(who)||'&nbsp;'}</small></div></div>
   <h2>3. Potwierdzenie zwrotu</h2>
   ${grid([['Lp.',5,'n'],['Tytuł / nr inw.',35],['Data zwrotu',14,'k'],['Uwagi o stanie',24],['Podpis przyjmującego',22]],items.map((x,n)=>[n+1,esc(x.title)+(x.nr?'<br>'+esc(x.nr):''),x.l.ret?dpl(x.l.ret):'','','']),'ret')}
   <p class="rodo">Informacja o przetwarzaniu danych osobowych: administratorem danych jest Uniwersytet Zielonogórski. Dane podane w rewersie są przetwarzane wyłącznie w celu ewidencji wypożyczeń i kontaktu w sprawie zwrotu, przez okres wypożyczenia oraz rozliczenia zwrotu.</p>
