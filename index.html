@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UZ-ZLiKP</title>
 <meta name="theme-color" content="#0b4f5a">
-<meta name="app-version" content="2.2.3">
+<meta name="app-version" content="2.2.4">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="UZ-ZLiKP">
@@ -239,7 +239,10 @@ textarea{min-height:70px!important;resize:vertical}
 .ninput{flex:1 1 100%;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:6px 10px;font-size:15px;margin-top:4px}
 #printArea{display:none}
 @media print{
-  @page{size:A4;margin:14mm 12mm}
+  /* 2.2.4: własne pola marginesu — przeglądarka nie dopisuje wtedy daty, tytułu i adresu; numer strony wpisuje aplikacja */
+  @page{size:A4;margin:14mm 12mm;
+    @top-left{content:""}@top-center{content:""}@top-right{content:""}@bottom-left{content:""}@bottom-center{content:""}
+    @bottom-right{content:"Strona " counter(page) " z " counter(pages);font:7.5pt system-ui,sans-serif;color:#555}}
   body{background:#fff!important;color:#000!important;padding:0!important;font:10.5pt/1.35 system-ui,"Segoe UI",Roboto,sans-serif}
   body>*:not(#printArea){display:none!important}
   #printArea{display:block!important;color:#000;padding:0 1.5pt}
@@ -270,6 +273,8 @@ textarea{min-height:70px!important;resize:vertical}
   #printArea table.spis.ret td{height:24pt}
   #printArea .rodo{margin-top:14pt;font-size:7.5pt;color:#333;text-align:justify;border-top:1px solid #999;padding-top:5pt}
   #printArea .rodo+.pfoot{margin-top:6pt}
+  #printArea td.nr{font-size:7pt;line-height:1.2}
+  #printArea .nw{white-space:nowrap}
 }
 details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
 .sheet.scan{background:#000;align-items:stretch;z-index:15}
@@ -578,7 +583,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <button class="btn" id="expLoansCsv">Eksportuj wypożyczenia bieżącego zbioru (.csv)</button>
     <button class="btn" id="expPeopleCsv">Eksportuj osoby do Excela (.csv)</button>
     <textarea id="copybox" readonly></textarea>
-    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.2.3</p>
+    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.2.4</p>
     <p class="note" id="saveNote">Wszystko jest zapisane tylko na tym urządzeniu. Rób kopię zapasową co jakiś czas.</p>
   </div>
 </div>
@@ -627,7 +632,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
 
 <script>
 {
-const APP='magazyn-ttrpg-uz',VER='2.2.3';
+const APP='magazyn-ttrpg-uz',VER='2.2.4';
 const TYPES=['Podręcznik główny','Podręcznik gracza','Setting / świat','Scenariusze','Zestaw startowy','Startery','Akcesoria','Inne'];
 /* 2.0.0: zbiory — osobne pozycje, ruchy, wypożyczenia i inwentaryzacje; osoby wspólne */
 const ZBIORY={
@@ -1136,8 +1141,13 @@ $('#rwPrint').onclick=()=>{const no=rwEnsure();if(no)printRew(no)};
 $('#rwMail').onclick=()=>{const no=rwEnsure();if(no)mailRew(no)};
 async function printRew(no){
   const ls=ALL.loans.filter(l=>l.rew===no).sort((a,b)=>a.date.localeCompare(b.date)||(+a.added||0)-(+b.added||0));if(!ls.length)return;
-  const who=(await DB.getK('who'))||'';$('#printArea').innerHTML=rewHtml(no,ls,who);
-  const t=document.title;document.title=invNoFile(no);
+  const who=(await DB.getK('who'))||'';printClean(rewHtml(no,ls,who),invNoFile(no));
+}
+/* 2.2.4: wspólny druk rewersu i protokołu (nagłówek/stopka przeglądarki wyłączone przez @page w CSS, numer strony z aplikacji) */
+const nrH=v=>String(v||'').split(', ').map(p=>`<span class="nw">${esc(p)}</span>`).join(', ');
+function printClean(html,fileName){
+  $('#printArea').innerHTML=html;
+  const t=document.title;document.title=fileName;
   setTimeout(()=>{try{window.print()}catch(e){toast('Drukowanie nie jest dostępne na tym urządzeniu')}document.title=t},50);
 }
 function rewHtml(no,ls,who){
@@ -1150,7 +1160,7 @@ function rewHtml(no,ls,who){
     <tr><th>Rodzaj</th><td>${p.kind==='student'?'student':'współpracownik'}${ds?' — '+esc(ds):''}</td></tr>
     <tr><th>E-mail</th><td>${esc(p.email||'')}</td></tr>${p.phone?`<tr><th>Telefon</th><td>${esc(p.phone)}</td></tr>`:''}</tbody></table>
   <h2>2. Wypożyczone pozycje</h2>
-  ${grid([['Lp.',5,'n'],['Tytuł',25],['Autor / system',16],['Nr inw. egzemplarza',22,'k'],['Wydano',10.5,'k'],['Termin zwrotu',10.5,'k'],['Stan przy wydaniu',11]],items.map((x,n)=>[n+1,esc(x.title),esc(x.prim),esc(x.nr),dpl(x.l.date),dpl(x.l.due),esc(x.b.cond||'')]))}
+  ${grid([['Lp.',5,'n'],['Tytuł',25],['Autor / system',16],['Nr inw. egzemplarza',22,'k nr'],['Wydano',10.5,'k'],['Termin zwrotu',10.5,'k'],['Stan przy wydaniu',11]],items.map((x,n)=>[n+1,esc(x.title),esc(x.prim),esc(x.nr),dpl(x.l.date),dpl(x.l.due),esc(x.b.cond||'')]))}
   <p class="decl">Potwierdzam odbiór wymienionych wyżej pozycji, stanowiących mienie Uniwersytetu Zielonogórskiego. Zobowiązuję się zwrócić je w stanie niepogorszonym, w terminie podanym w tabeli. W razie zgubienia lub zniszczenia zobowiązuję się odkupić ten sam tytuł albo pokryć koszt jego odkupienia, w sposób uzgodniony z osobą wydającą.</p>
   <div class="sign rw"><div><span></span>Data i podpis wypożyczającego<br><small>${esc(p.name)}</small></div><div><span></span>Wydał<br><small>${esc(who)||'&nbsp;'}</small></div></div>
   <h2>3. Potwierdzenie zwrotu</h2>
@@ -1589,19 +1599,19 @@ function protocolHtml(i){
     <tr><th>Pozycje zgodne</th><td>${s.ok} z ${r.length}</td></tr>
   </tbody></table>
   <h2>2. Braki</h2>
-  ${miss.length?grid([LP,['Tytuł',22],[PL,11],['Nr inw.',12],['Lokalizacja',9.5],['Powinno być',7,'n'],['Znale&shy;ziono',7,'n'],['Brak',6,'n'],['Wyjaśnienie',21.5]],
-    miss.map((x,n)=>[n+1,esc(x.title),esc(x.system),esc(x.cpm&&x.cpm.length?cpShort(x,x.cpm):x.invNo),esc(x.loc),x.exp,x.found,x.exp-x.found,esc(notes[x.id]||'')])):'<p>Brak braków.</p>'}
+  ${miss.length?grid([LP,['Tytuł',20],[PL,10],['Nr inw.',17,'nr'],['Lokalizacja',8.5],['Powinno być',7,'n'],['Znale&shy;ziono',7,'n'],['Brak',6,'n'],['Wyjaśnienie',20.5]],
+    miss.map((x,n)=>[n+1,esc(x.title),esc(x.system),nrH(x.cpm&&x.cpm.length?cpShort(x,x.cpm):x.invNo),esc(x.loc),x.exp,x.found,x.exp-x.found,esc(notes[x.id]||'')])):'<p>Brak braków.</p>'}
   ${miss.length&&sett.out?`<p class="pset">Braki odpisano ze stanu dnia ${dpl(sett.out)}.</p>`:''}
   <h2>3. Nadwyżki</h2>
-  ${extra.length||u.length?grid([LP,['Tytuł',30],[PL,13],['Nr inw.',13],['Lokalizacja',11],['Powinno być',9.5,'n'],['Znale&shy;ziono',9.5,'n'],['Nadwyżka',10,'n']],
-    [...extra.map((x,n)=>[n+1,esc(x.title),esc(x.system),esc(x.invNo),esc(x.loc),x.exp,x.found,x.found-x.exp]),...u.map((c,n)=>[extra.length+n+1,'nieznany kod: '+esc(c),'','','',0,1,1])]):'<p>Brak nadwyżek.</p>'}
+  ${extra.length||u.length?grid([LP,['Tytuł',27],[PL,12],['Nr inw.',17,'nr'],['Lokalizacja',11],['Powinno być',9.5,'n'],['Znale&shy;ziono',9.5,'n'],['Nadwyżka',10,'n']],
+    [...extra.map((x,n)=>[n+1,esc(x.title),esc(x.system),nrH(x.invNo),esc(x.loc),x.exp,x.found,x.found-x.exp]),...u.map((c,n)=>[extra.length+n+1,'nieznany kod: '+esc(c),'','','',0,1,1])]):'<p>Brak nadwyżek.</p>'}
   ${extra.length&&sett.in?`<p class="pset">Nadwyżki przyjęto na stan dnia ${dpl(sett.in)}.</p>`:''}
   <h2>4. Egzemplarze wypożyczone w dniu inwentaryzacji</h2>
-  ${!lent?'<p>Brak danych (inwentaryzacja z wersji 1.0.0).</p>':lent.length?grid([LP,['Tytuł',28],['Nr inw.',13],['Wypożyczający',23],['Wydano',10,'k'],['Termin zwrotu',11,'k'],['Uwagi',11]],
-    lent.map((l,n)=>[n+1,esc(l.title),esc(l.invNo),esc(l.person)+(l.kind?` (${l.kind==='student'?'student':'współpracownik'})`:''),dpl(l.date),dpl(l.due),l.due<i.done?'po terminie':''])):'<p>Żaden egzemplarz nie był wypożyczony.</p>'}
+  ${!lent?'<p>Brak danych (inwentaryzacja z wersji 1.0.0).</p>':lent.length?grid([LP,['Tytuł',25],['Nr inw.',17,'nr'],['Wypożyczający',22],['Wydano',10,'k'],['Termin zwrotu',11,'k'],['Uwagi',11]],
+    lent.map((l,n)=>[n+1,esc(l.title),nrH(l.invNo),esc(l.person)+(l.kind?` (${l.kind==='student'?'student':'współpracownik'})`:''),dpl(l.date),dpl(l.due),l.due<i.done?'po terminie':''])):'<p>Żaden egzemplarz nie był wypożyczony.</p>'}
   <h2>5. Spis z natury — wszystkie pozycje</h2>
-  ${grid([LP,['Tytuł',24.5],[PL,12],['Nr inw.',12.5],['Lokalizacja',9.5],['Na stanie',7,'n'],['Wy&shy;poż.',7,'n'],['Powinno być',7,'n'],['Znale&shy;ziono',7,'n'],['Wynik',9.5,'k']],
-    r.map((x,n)=>[n+1,esc(x.title),esc(x.system),esc(x.invNo),esc(x.loc),x.tot,x.lent,x.exp,x.found,res(x)]))}
+  ${grid([LP,['Tytuł',22],[PL,11],['Nr inw.',17,'nr'],['Lokalizacja',8],['Na stanie',7,'n'],['Wy&shy;poż.',7,'n'],['Powinno być',7,'n'],['Znale&shy;ziono',7,'n'],['Wynik',10,'k']],
+    r.map((x,n)=>[n+1,esc(x.title),esc(x.system),nrH(x.invNo),esc(x.loc),x.tot,x.lent,x.exp,x.found,res(x)]))}
   <div class="sign"><div><span></span>Przeprowadził(a)<br><small>${esc(i.who||'')||'&nbsp;'}</small></div><div><span></span>Zatwierdził(a) — przełożony<br><small>&nbsp;</small></div></div>
   <p class="pfoot">Protokół sporządzono w aplikacji UZ-ZLiKP ${VER} dnia ${dpl(today())}.</p>`;
 }
@@ -1609,9 +1619,7 @@ $('#repPrint').onclick=()=>{
   const i=repInv();if(!i)return;
   /* zapisz wyjaśnienie, jeśli kursor jest jeszcze w polu */
   const a=document.activeElement;if(a&&a.dispatchEvent&&$('#repBody').contains(a))a.dispatchEvent(new Event('change',{bubbles:true}));
-  $('#printArea').innerHTML=protocolHtml(i);
-  const t=document.title;document.title=invNoFile(i.no);
-  setTimeout(()=>{try{window.print()}catch(e){toast('Drukowanie nie jest dostępne na tym urządzeniu')}document.title=t},50);
+  printClean(protocolHtml(i),invNoFile(i.no));
 };
 $('#repCsv').onclick=()=>{
   const i=repInv();if(!i)return;const s=repSum(i),notes=i.notes||{},lent=i.report.lent;
