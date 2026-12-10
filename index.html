@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UZ-ZLiKP</title>
 <meta name="theme-color" content="#0b4f5a">
-<meta name="app-version" content="2.2.4">
+<meta name="app-version" content="2.2.5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="UZ-ZLiKP">
@@ -583,7 +583,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
     <button class="btn" id="expLoansCsv">Eksportuj wypożyczenia bieżącego zbioru (.csv)</button>
     <button class="btn" id="expPeopleCsv">Eksportuj osoby do Excela (.csv)</button>
     <textarea id="copybox" readonly></textarea>
-    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.2.4</p>
+    <p class="note" id="appVer" style="margin:4px 0 0;text-align:center">UZ-ZLiKP · wersja 2.2.5</p>
     <p class="note" id="saveNote">Wszystko jest zapisane tylko na tym urządzeniu. Rób kopię zapasową co jakiś czas.</p>
   </div>
 </div>
@@ -632,7 +632,7 @@ details.zg summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0
 
 <script>
 {
-const APP='magazyn-ttrpg-uz',VER='2.2.4';
+const APP='magazyn-ttrpg-uz',VER='2.2.5';
 const TYPES=['Podręcznik główny','Podręcznik gracza','Setting / świat','Scenariusze','Zestaw startowy','Startery','Akcesoria','Inne'];
 /* 2.0.0: zbiory — osobne pozycje, ruchy, wypożyczenia i inwentaryzacje; osoby wspólne */
 const ZBIORY={
@@ -1145,8 +1145,13 @@ async function printRew(no){
 }
 /* 2.2.4: wspólny druk rewersu i protokołu (nagłówek/stopka przeglądarki wyłączone przez @page w CSS, numer strony z aplikacji) */
 const nrH=v=>String(v||'').split(', ').map(p=>`<span class="nw">${esc(p)}</span>`).join(', ');
+/* 2.2.5: bez „wiszących” spójników i przyimków — po jednoliterowych wyrazach (a, i, o, u, w, z) i po liczbach twarda spacja */
+function noOrphans(root){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){const t=n.nodeValue,v=t.replace(/(?<=^|[\s („"'])([aiouwzAIOUWZ]) +/gu,'$1 ').replace(/(\d) +(?=\p{L})/gu,'$1 ').replace(/(?<=^|[\s (])(nr|Nr) +/gu,'$1 ');if(v!==t)n.nodeValue=v}
+}
 function printClean(html,fileName){
-  $('#printArea').innerHTML=html;
+  $('#printArea').innerHTML=html;noOrphans($('#printArea'));
   const t=document.title;document.title=fileName;
   setTimeout(()=>{try{window.print()}catch(e){toast('Drukowanie nie jest dostępne na tym urządzeniu')}document.title=t},50);
 }
